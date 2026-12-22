@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.vite/
+data/*.snapshot.*.json
+public/data/.snapshots/
+api/_secrets.php
+api/.contact_rate.json
+.env
+.claude/settings.local.json

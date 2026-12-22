@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>77 Creatives by Ez Odeh</title>
+  <meta name="description" content="77 Creatives by Ez Odeh — an interactive 3D gallery of Ez Eldin Bitar-Odeh's work." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/src/styles/base.css" />
+  <link rel="stylesheet" href="/src/styles/header.css" />
+  <link rel="stylesheet" href="/src/styles/gallery.css" />
+  <link rel="stylesheet" href="/src/styles/sections.css" />
+  <link rel="stylesheet" href="/src/styles/popup.css" />
+</head>
+<body>
+  <div id="page-loader"><div class="loader-mark spectral-text">77</div><div class="loader-bar"><span></span></div></div>
+
+  <div id="app-header"></div>
+
+  <main>
+    <section id="hero" class="hero">
+      <div class="gallery-viewport" id="gallery-viewport">
+        <div class="gallery-loading" id="gallery-loading" data-i18n="common.loading"></div>
+      </div>
+      <div class="gallery-hint" id="gallery-hint">
+        <button class="gallery-enter-btn" id="enter-gallery-btn" type="button">
+          <span class="gallery-enter-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="gallery-enter-btn__label" id="enter-gallery-label"></span>
+        </button>
+        <div class="scroll-indicator" aria-hidden="true">
+          <span class="scroll-indicator__ring"><span class="scroll-indicator__arrow"></span></span>
+          <span id="hero-hint-text"></span>
+        </div>
+      </div>
+      <div class="gallery-activate-hint" id="gallery-activate-hint"><span id="gallery-activate-hint-text"></span></div>
+      <div class="gallery-exit-hint" id="gallery-exit-hint"><span id="gallery-exit-hint-text"></span></div>
+      <button class="gallery-mobile-exit" id="gallery-mobile-exit" type="button" aria-label="Exit">&times;</button>
+    </section>
+
+    <section id="about" class="section section-about">
+      <div class="container" id="about-content"></div>
+    </section>
+
+    <section id="selected-works" class="section section-works">
+      <div class="container" id="selected-works-content"></div>
+    </section>
+
+    <section id="partners" class="section section-partners">
+      <div class="container" id="partners-content"></div>
+    </section>
+
+    <section id="contact" class="section section-contact">
+      <div class="container" id="contact-content"></div>
+    </section>
+
+    <footer class="site-footer" id="site-footer"></footer>
+  </main>
+
+  <div id="popup-root"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

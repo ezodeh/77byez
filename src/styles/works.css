@@ -1,0 +1,22 @@
+.works-page {
+  padding-top: calc(var(--header-h) + 30px);
+}
+.works-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.works-empty {
+  color: var(--ink-faint);
+  padding: 60px 0;
+  text-align: center;
+  width: 100%;
+}

@@ -1,0 +1,84 @@
+{
+  "brand": {
+    "name": { "ar": "77 عجيبة", "en": "77 Creatives" },
+    "tagline": { "ar": "عز عودة", "en": "by Ez Odeh" },
+    "fullTitle": { "ar": "77 عجيبة - عز عودة", "en": "77 Creatives by Ez Odeh" },
+    "shortTitle": { "ar": "77 عجيبة", "en": "77 Creatives" }
+  },
+  "seo": {
+    "description": {
+      "ar": "77 عجيبة - عز عودة: معرض ثلاثي الأبعاد تفاعلي لأعمال عز الدين بيطار عودة في الهوية البصرية والإخراج الفني والحملات والفيديو والألعاب والتجارب التفاعلية.",
+      "en": "77 Creatives by Ez Odeh — an interactive 3D gallery of Ez Eldin Bitar-Odeh's work across visual identity, art direction, campaigns, film, games and interactive experiences."
+    }
+  },
+  "hero": {
+    "hint": { "ar": "مرّر للأسفل", "en": "Scroll down" },
+    "enterCta": { "ar": "ادخل المعرض", "en": "Enter Gallery" },
+    "exitHint": { "ar": "اضغط ESC للخروج", "en": "Press ESC to exit" }
+  },
+  "about": {
+    "title": { "ar": "من أنا", "en": "About Me" },
+    "intro": {
+      "ar": "أنا عز الدين بيطار عودة (عز عودة) — مدير مشاريع ومخرج فني من فلسطين. أعمل على الحد الفاصل بين التصميم والمعنى: هوية بصرية، حملات، إخراج فني لفعاليات حيّة، أفلام، وتجارب تفاعلية وألعاب رقمية. أغلب أعمالي وُلدت من العمل مع مؤسسات وحركات مجتمعية وحقوقية فلسطينية، حيث يكون التصميم أداة سرد وموقف لا مجرد شكل.",
+      "en": "I'm Ez Eldin Bitar-Odeh (Ez Odeh) — a project manager and art director from Palestine. I work at the intersection of design and meaning: visual identity, campaigns, live-event art direction, film, and interactive experiences and games. Most of my work has grown out of collaborations with Palestinian civil-society and rights organizations, where design is a tool for storytelling and stance, not just form."
+    },
+    "rolesTitle": { "ar": "أدواري", "en": "What I Do" },
+    "roles": [
+      { "ar": "مدير مشاريع ومخرج فني", "en": "Project Manager & Art Director" },
+      { "ar": "مصمم جرافيك وهوية بصرية", "en": "Graphic & Visual-Identity Designer" },
+      { "ar": "مطوّر إبداعي (ثري.جي إس وتجارب تفاعلية)", "en": "Creative Developer (Three.js & Interactive Experiences)" },
+      { "ar": "صانع أفلام وفيديو", "en": "Filmmaker & Video Maker" },
+      { "ar": "مصمم ألعاب", "en": "Game Designer" }
+    ],
+    "journeyTitle": { "ar": "المسيرة", "en": "The Journey" },
+    "journey": {
+      "ar": "منذ 2016 وحتى اليوم، تنقّلت بين المطبوعات والحملات الاجتماعية والإخراج الفني لأسابيع وفعاليات كبرى، ثم نحو الفيديو والأفلام القصيرة، وصولًا إلى الألعاب التفاعلية والتجارب الغامرة وواقع معزز. كل مرحلة أضافت أداة جديدة لنفس الهدف: حكاية تلامس الناس.",
+      "en": "From 2016 to today, I've moved through print, social campaigns, and art direction for large-scale weeks and events, then into video and short film, and now into interactive games, immersive experiences and AR. Each stage added a new tool in service of the same goal: a story that reaches people."
+    }
+  },
+  "selectedWorks": {
+    "title": { "ar": "أعمال مختارة", "en": "Selected Works" },
+    "subtitle": { "ar": "لمحة عن بعض المشاريع", "en": "A glimpse of a few projects" },
+    "allWorksCta": { "ar": "جميع الأعمال", "en": "All Works" }
+  },
+  "worksPage": {
+    "title": { "ar": "جميع الأعمال", "en": "All Works" },
+    "filterAll": { "ar": "الكل", "en": "All" },
+    "sortLabel": { "ar": "ترتيب حسب السنة", "en": "Sort by year" },
+    "sortNewest": { "ar": "الأحدث أولاً", "en": "Newest first" },
+    "sortOldest": { "ar": "الأقدم أولاً", "en": "Oldest first" }
+  },
+  "partners": {
+    "title": { "ar": "شركائي", "en": "Partners" },
+    "subtitle": {
+      "ar": "مؤسسات وحركات ومبادرات تشرّفت بالعمل معها",
+      "en": "Organizations, movements and initiatives I've had the honor of working with"
+    }
+  },
+  "contact": {
+    "title": { "ar": "تواصلوا معي", "en": "Get in Touch" },
+    "intro": {
+      "ar": "لديك مشروع أو فكرة؟ راسلوني.",
+      "en": "Have a project or an idea? Reach out."
+    },
+    "email": "",
+    "socials": [
+      { "platform": "Instagram", "url": "https://instagram.com/77byez" },
+      { "platform": "TikTok", "url": "https://tiktok.com/@77byez" },
+      { "platform": "YouTube", "url": "https://youtube.com/@77byez" },
+      { "platform": "Behance", "url": "https://behance.net/77byez" }
+    ],
+    "formName": { "ar": "الاسم", "en": "Name" },
+    "formEmail": { "ar": "البريد الإلكتروني", "en": "Email" },
+    "formMessage": { "ar": "الرسالة", "en": "Message" },
+    "formSubmit": { "ar": "إرسال", "en": "Send" },
+    "formSuccess": { "ar": "شكرًا! تم إرسال رسالتك.", "en": "Thank you! Your message has been sent." },
+    "formError": { "ar": "حدث خطأ، حاول مرة أخرى لاحقًا.", "en": "Something went wrong, please try again later." }
+  },
+  "footer": {
+    "rights": { "ar": "جميع الحقوق محفوظة", "en": "All rights reserved" }
+  },
+  "theme": "default",
+  "performanceTier": "auto",
+  "logoAsset": { "type": "obj", "url": "/logo/logo.obj" }
+}

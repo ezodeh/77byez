@@ -1,0 +1,191 @@
+#popup-root:empty { display: none; }
+
+.popup-overlay {
+  position: fixed; inset: 0;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Lighter dim + less blur than a flat modal backdrop — the starry hall and the panel
+     you just activated stay legible through the tint, and the render loop keeps running
+     behind it, so this reads as stepping closer to a panel rather than leaving the
+     gallery for a separate page. */
+  background: rgba(4,5,8,0.4);
+  backdrop-filter: blur(9px);
+  animation: popup-fade .3s var(--ease);
+}
+@keyframes popup-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.popup-panel {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(86vh, 780px);
+  overflow-y: auto;
+  border-radius: var(--radius-l);
+  animation: popup-in .4s var(--ease);
+  /* A spectral hairline glow around the card — the same accent language as the glass
+     panels and logo — so the popup reads as part of the gallery, not a generic modal. */
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 0 60px -12px rgba(150,190,255,0.35), 0 30px 80px -20px rgba(0,0,0,0.6);
+}
+.popup-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--spectral);
+  opacity: 0.75;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+@keyframes popup-in {
+  from { opacity: 0; transform: translateY(22px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.popup-close {
+  position: absolute;
+  top: 14px; inset-inline-end: 14px;
+  z-index: 5;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(10,10,13,0.6);
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.popup-close:hover { background: rgba(255,255,255,0.08); }
+
+.popup-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+}
+@media (max-width: 760px) {
+  .popup-grid { grid-template-columns: 1fr; }
+}
+
+.popup-media {
+  position: relative;
+  background: #08080a;
+  min-height: 260px;
+  display: flex;
+}
+.popup-media--placeholder {
+  align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255,241,222,0.14), transparent 65%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 20%, #101014), #08080a 80%);
+  width: 100%;
+}
+.popup-media__mark { font-size: 3rem; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); }
+.popup-media__title { color: var(--ink-dim); font-size: .85rem; padding: 0 20px; text-align: center; }
+
+[data-carousel] { width: 100%; position: relative; }
+.popup-slide {
+  display: none;
+  width: 100%; height: 100%;
+  min-height: 260px;
+}
+.popup-slide.is-active { display: block; }
+.popup-slide img, .popup-slide video, .popup-slide iframe {
+  width: 100%; height: 100%;
+  min-height: 260px;
+  object-fit: cover;
+  border: 0;
+}
+.popup-media__arrow {
+  position: absolute;
+  top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(8,8,10,0.55);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+.popup-media__arrow--prev { inset-inline-start: 12px; }
+.popup-media__arrow--next { inset-inline-end: 12px; }
+.popup-media__dots {
+  position: absolute;
+  bottom: 12px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 6px;
+}
+.popup-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.35);
+  border: 0;
+  cursor: pointer;
+}
+.popup-dot.is-active { background: #fff; }
+
+.popup-body {
+  padding: clamp(24px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+}
+.popup-eyebrow {
+  font-size: .74rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 10px;
+}
+.popup-title { font-size: clamp(1.3rem, 2.4vw, 1.7rem); margin-bottom: 4px; }
+.popup-group-of { font-size: .82rem; color: var(--ink-faint); margin-bottom: 10px; }
+.popup-role { color: var(--ink); font-weight: 500; margin-bottom: 6px; }
+.popup-desc { line-height: 1.7; }
+.popup-meta {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 10px 0 20px;
+  font-size: .88rem;
+}
+.popup-meta div { display: flex; gap: 6px; }
+.popup-meta dt { color: var(--ink-faint); margin: 0; }
+.popup-meta dd { margin: 0; color: var(--ink-dim); }
+.popup-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+
+.popup-switcher {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+.popup-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: .78rem;
+  cursor: pointer;
+}
+.popup-chip.is-active { color: #0a0a0c; background: var(--ink); border-color: var(--ink); }
+
+.popup-nav {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line-soft);
+  padding: 12px clamp(16px, 3vw, 28px);
+}
+.popup-nav__btn {
+  background: none; border: 0; color: var(--ink-dim);
+  font-size: .85rem; cursor: pointer;
+  padding: 6px 10px;
+}
+.popup-nav__btn:hover:not(:disabled) { color: var(--ink); }
+.popup-nav__btn:disabled { opacity: .3; cursor: default; }
+
+.popup-panel--flip {
+  width: min(1100px, 96vw);
+  height: min(86vh, 800px);
+  padding: 0;
+  display: flex;
+}
+.popup-flip-frame { width: 100%; height: 100%; border: 0; border-radius: var(--radius-l); }

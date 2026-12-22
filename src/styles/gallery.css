@@ -1,0 +1,268 @@
+.gallery-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050506;
+  cursor: grab;
+}
+.gallery-viewport:active { cursor: grabbing; }
+.gallery-viewport.is-immersive { cursor: none; }
+
+.gallery-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+.reticle {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.is-immersive .reticle { display: flex; }
+.reticle__dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.75);
+  transition: transform .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
+}
+.reticle.is-active .reticle__dot {
+  transform: scale(2.6);
+  background: #fff;
+  box-shadow: 0 0 16px 4px rgba(160,210,255,0.75);
+}
+
+.gallery-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  z-index: 15;
+  text-align: center;
+  transition: opacity .5s var(--ease);
+}
+.gallery-hint.is-hidden { opacity: 0; pointer-events: none; }
+
+/* Enter Gallery: an Apple-style "liquid glass" pill — heavy frosted blur, a bright inner
+   rim to read as a curved glass edge, and a hover/active scale "morph" instead of a flat
+   color-swap, so it feels like a physical glass surface reacting rather than a flat button. */
+.gallery-enter-btn {
+  position: relative;
+  z-index: 16;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  white-space: nowrap;
+  padding: .9em 1.7em .9em 1.3em;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.09);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  color: #fff;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.22),
+    inset 0 1px 0 rgba(255,255,255,0.35),
+    0 10px 34px -10px rgba(0,0,0,0.55);
+  transition: transform .5s var(--ease), background .4s var(--ease), box-shadow .4s var(--ease);
+}
+.gallery-enter-btn:hover {
+  transform: scale(1.06);
+  background: rgba(255,255,255,0.15);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.4),
+    0 14px 42px -8px rgba(0,0,0,0.6);
+}
+.gallery-enter-btn:active { transform: scale(0.96); }
+.gallery-enter-btn__icon {
+  display: inline-flex;
+  width: 1.05em; height: 1.05em;
+  flex-shrink: 0;
+}
+.gallery-enter-btn__icon svg { width: 100%; height: 100%; }
+[dir="rtl"] .gallery-enter-btn__icon svg { transform: scaleX(-1); }
+.gallery-enter-btn__label { white-space: nowrap; }
+
+/* Scroll-down cue: a ring with one bright quarter-arc (the "half circle" accent) and a
+   chevron that bounces along it — a compact, self-evidently animated affordance instead
+   of static text alone. */
+.scroll-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.scroll-indicator__ring {
+  position: relative;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: rgba(8,8,10,0.35);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scroll-indicator__ring::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: var(--ink-dim);
+  border-right-color: var(--ink-dim);
+  transform: rotate(45deg);
+  opacity: .8;
+  animation: scroll-ring-spin 3.2s linear infinite;
+}
+.scroll-indicator__arrow {
+  width: 8px; height: 8px;
+  border-right: 1.5px solid var(--ink-dim);
+  border-bottom: 1.5px solid var(--ink-dim);
+  transform: rotate(45deg) translateY(-2px);
+  animation: scroll-arrow-bounce 1.6s ease-in-out infinite;
+}
+.scroll-indicator span:not(.scroll-indicator__ring):not(.scroll-indicator__arrow) {
+  font-size: .78rem;
+  color: var(--ink-dim);
+  background: rgba(8,8,10,0.45);
+  padding: 6px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+@keyframes scroll-ring-spin {
+  to { transform: rotate(405deg); }
+}
+@keyframes scroll-arrow-bounce {
+  0%, 100% { transform: rotate(45deg) translateY(-3px); opacity: .5; }
+  50% { transform: rotate(45deg) translateY(3px); opacity: 1; }
+}
+
+.gallery-activate-hint {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, 26px);
+  z-index: 18;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s var(--ease);
+  white-space: nowrap;
+}
+.gallery-activate-hint.is-visible { opacity: 1; }
+.gallery-activate-hint span {
+  font-size: .78rem;
+  color: var(--ink);
+  background: rgba(10,10,13,0.6);
+  border: 1px solid var(--line);
+  padding: 6px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.gallery-exit-hint {
+  position: absolute;
+  top: 22px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  pointer-events: none;
+  font-size: .78rem;
+  color: var(--ink-dim);
+  background: rgba(8,8,10,0.45);
+  padding: 6px 14px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity .4s var(--ease);
+}
+.is-immersive .gallery-exit-hint { opacity: 1; }
+
+.gallery-loading {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-faint);
+  font-size: .85rem;
+  z-index: 25;
+  background: #050506;
+  transition: opacity .5s var(--ease), visibility .5s;
+}
+.gallery-loading.is-hidden { opacity: 0; visibility: hidden; }
+
+.no-webgl-fallback {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: 40px;
+  background: radial-gradient(ellipse at 50% 30%, #14141a 0%, #08080a 70%);
+}
+
+/* Mobile immersive controls: left half = joystick (move), right half = drag-look + tap */
+.mobile-zone {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 50%;
+  z-index: 17;
+  touch-action: none;
+}
+.mobile-zone--move { inset-inline-start: 0; }
+.mobile-zone--look { inset-inline-end: 0; }
+
+.mobile-joystick {
+  position: absolute;
+  width: 96px; height: 96px;
+  margin-left: -48px; margin-top: -48px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.04);
+  opacity: 0;
+  transition: opacity .2s ease;
+  pointer-events: none;
+}
+.mobile-joystick.is-active { opacity: 1; }
+.mobile-joystick__thumb {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 40px; height: 40px;
+  margin-left: -20px; margin-top: -20px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.28);
+  border: 1px solid rgba(255,255,255,0.4);
+}
+
+.gallery-mobile-exit {
+  display: none; /* toggled directly in main.js — it lives outside .gallery-viewport in the DOM */
+  position: absolute;
+  top: 18px; inset-inline-end: 18px;
+  z-index: 19;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(10,10,13,0.6);
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.gallery-mobile-exit.is-visible { display: block; }

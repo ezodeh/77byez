@@ -1,0 +1,103 @@
+import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+
+const HALL_W = 74;
+const HALL_D = 54;
+
+function buildSpeckleTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 3200; i++) {
+    const x = Math.random() * size, y = Math.random() * size;
+    const r = Math.random() * 1.1 + 0.15;
+    const shade = 60 + Math.random() * 100;
+    ctx.fillStyle = `rgba(${shade + 20},${shade + 20},${shade + 28},${(Math.random() * 0.5 + 0.15).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 12);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildEdgeFadeTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.2, size / 2, size / 2, size * 0.5);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.7, 'rgba(0,0,0,0.55)');
+  g.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
+// Under-sampling the reflection render target and letting linear filtering upscale it
+// is a cheap way to turn a crisp mirror into a soft, hazy one instead — no blur pass needed.
+const REFLECTION_HAZE_SCALE = 0.4;
+
+export function createFloor(tier = {}) {
+  const group = new THREE.Group();
+  group.name = 'floor';
+
+  const scale = (tier.reflectorScale ?? 1) * REFLECTION_HAZE_SCALE;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const geometry = new THREE.PlaneGeometry(HALL_W, HALL_D);
+
+  let floorSurface;
+  if (tier.reflection !== false) {
+    const reflector = new Reflector(geometry, {
+      color: 0x0c0d12,
+      textureWidth: Math.max(256, Math.round(window.innerWidth * scale * dpr)),
+      textureHeight: Math.max(256, Math.round(window.innerHeight * scale * dpr)),
+      clipBias: 0.003,
+    });
+    floorSurface = reflector;
+  } else {
+    // LOW tier: flat dark plane, no real-time reflection cost
+    floorSurface = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x0c0d12, fog: true }));
+  }
+  floorSurface.rotation.x = -Math.PI / 2;
+  floorSurface.position.y = 0;
+  group.add(floorSurface);
+
+  const speckle = new THREE.Mesh(
+    geometry.clone(),
+    new THREE.MeshBasicMaterial({
+      map: buildSpeckleTexture(),
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  speckle.rotation.x = -Math.PI / 2;
+  speckle.position.y = 0.008;
+  speckle.renderOrder = 1;
+  group.add(speckle);
+
+  const edge = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALL_W * 1.5, HALL_D * 1.6),
+    new THREE.MeshBasicMaterial({
+      map: buildEdgeFadeTexture(),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  edge.rotation.x = -Math.PI / 2;
+  edge.position.y = 0.01;
+  edge.renderOrder = 2;
+  group.add(edge);
+
+  return { group, bounds: { w: HALL_W, d: HALL_D } };
+}

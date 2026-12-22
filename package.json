@@ -1,0 +1,20 @@
+{
+  "name": "77-creatives",
+  "version": "1.0.0",
+  "private": true,
+  "description": "77 Creatives by Ez Odeh — 3D gallery portfolio",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/prerender.mjs && node scripts/sitemap.mjs && node scripts/copyApi.mjs",
+    "preview": "vite preview",
+    "php": "php -S 127.0.0.1:8080 -t dist router.php"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.61.1",
+    "vite": "^5.4.10"
+  }
+}

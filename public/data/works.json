@@ -1,0 +1,2544 @@
+{
+  "domains": {
+    "visual-identity": {
+      "ar": "الهوية البصرية",
+      "en": "Visual Identity"
+    },
+    "print-editorial": {
+      "ar": "المطبوعات والتحرير",
+      "en": "Print & Editorial"
+    },
+    "graphic-campaign": {
+      "ar": "تصميم جرافيك وحملات",
+      "en": "Graphic & Campaign Design"
+    },
+    "art-direction": {
+      "ar": "الإخراج الفني",
+      "en": "Art Direction"
+    },
+    "video-film": {
+      "ar": "فيديو وفيلم",
+      "en": "Video & Film"
+    },
+    "games": {
+      "ar": "الألعاب",
+      "en": "Games"
+    },
+    "interactive": {
+      "ar": "التجارب التفاعلية",
+      "en": "Interactive Experiences"
+    }
+  },
+  "works": [
+    {
+      "id": "w01",
+      "title": {
+        "ar": "كتيب اللد",
+        "en": "Lydd Booklet"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2016,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "مشروع المدن المختلطة",
+        "en": "Mixed-cities project"
+      },
+      "collaborators": "حق وبلدنا",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w02",
+      "title": {
+        "ar": "فيلم مشروع نساء",
+        "en": "Women Project Film"
+      },
+      "domain": "video-film",
+      "raw_type": "",
+      "year": 2016,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.youtube.com/watch?v=j2KXItagAtg",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w03",
+      "title": {
+        "ar": "ع فنجان شاي",
+        "en": "Over a Cup of Tea"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2016,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "مشروع حقاوية",
+        "en": "Haqqawiyya (rights) project"
+      },
+      "collaborators": "المؤسسة العربية لحقوق الانسان",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/events/947078708693972/",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w04",
+      "title": {
+        "ar": "تصميم رول اب سبيك اب",
+        "en": "Speak Up Roll-up"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم رول اب معهد سبيك اب",
+        "en": "Roll-up banner design for Speak Up Institute"
+      },
+      "collaborators": "سبيك اب",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 2,
+      "group": "speak-up",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w05",
+      "title": {
+        "ar": "دعوة لدورة سبك اب",
+        "en": "Speak Up Course Invitation"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم بوست دعوة لدورة",
+        "en": "Invitation post design for the course"
+      },
+      "collaborators": "سبيك اب",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 3,
+      "group": "speak-up",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w06",
+      "title": {
+        "ar": "تصميم حملة اعلانية لمعهد سبيك اب",
+        "en": "Speak Up Ad Campaign"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم حملة اعلانية لمعهد سبيك اب",
+        "en": "Advertising campaign for Speak Up Institute"
+      },
+      "collaborators": "سبيك اب",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 2,
+      "group": "speak-up",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w07",
+      "title": {
+        "ar": "العنف مش عادي!",
+        "en": "Violence Is Not Normal!"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "حملة اجتماعية",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "توجيه مجموعة القيادة، اعداد وكتابة الحملة تصميمها وتنفيذها مع المجموعة",
+        "en": "Led the core group; wrote, designed and produced the campaign with the team"
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/v/1BpvbndMAK/",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w08",
+      "title": {
+        "ar": "مخالفة",
+        "en": "Violation"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 5,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w09",
+      "title": {
+        "ar": "كتيب التيرسانطا",
+        "en": "Terra Sancta Booklet"
+      },
+      "domain": "print-editorial",
+      "raw_type": "كتيب",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 2,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w10",
+      "title": {
+        "ar": "شهادة لون بلدك بالحياة",
+        "en": "Color Your Country — Certificate"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/0B_28tEg5Xq8oUXdERl9iMFp5dHM/view?usp=drive_link&resourcekey=0-Uux6E88hC6NRz1ZJZk4Zlg",
+      "featured": false,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w11",
+      "title": {
+        "ar": "شهادة تقدير لون بلدك بالحياة",
+        "en": "Color Your Country — Certificate of Appreciation"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/0B_28tEg5Xq8oWTZNOXRCUVVUVGs/view?usp=drive_link&resourcekey=0-UnkpMAsE5hKX_jwwUWKc1w",
+      "featured": false,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w12",
+      "title": {
+        "ar": "من زمان ومخلصش",
+        "en": "It's Been Long and It's Not Over"
+      },
+      "domain": "art-direction",
+      "raw_type": "عرض حي",
+      "year": 2018,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "فكرة واخراج لعرض حي يروي قصص العنف",
+        "en": "Concept and direction of a live performance telling stories of violence"
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/events/363902624017526/?acontext=%7B%22event_action_history%22%3A[%7B%22surface%22%3A%22search%22%7D%2C%7B%22mechanism%22%3A%22attachment%22%2C%22surface%22%3A%22newsfeed%22%7D]%2C%22ref_notif_type%22%3Anull%7D&__cft__[0]=AZbsulUnJSB7A4X8rELfW9Bi-oL7YykuEgtnTzrxc55d2h_J67ObCtz0U3XCka2FyFKxfD2ZBXBljeC3yFkqtKacbgkhb5aHw8NRJHGHqzu0p4eFB9ceT32S00GcI_S_lhTt7gB4HjIXj9mkrOSlUBVtefxOYhKV2mofBUNHXNnIG3ZjLpKOJzj-ZyB58vpA75k&__tn__=H-R",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w13",
+      "title": {
+        "ar": "كتيب ريم بنا",
+        "en": "Rim Banna Booklet"
+      },
+      "domain": "print-editorial",
+      "raw_type": "كتيب",
+      "year": 2018,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w14",
+      "title": {
+        "ar": "تصميم نبذات منتدى ادوارد سعيد",
+        "en": "Edward Said Forum — Bios Design"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2018,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "منتدى ادوارد سعيد",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 8,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w15",
+      "title": {
+        "ar": "القرد المتسلل",
+        "en": "The Infiltrating Monkey"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تزامنا مع الضجة حول تسلل القرود من لبنان للبلاد والهوس الاسرائيلي على الشبكة بأن القرود جائت للتجسس - فيديو ساخر قدم للجنة القبول للقب الوسائط الرقمية",
+        "en": "Amid the frenzy over monkeys crossing from Lebanon and online claims they came to spy — a satirical video submitted to the admissions committee for the Digital Media degree"
+      },
+      "collaborators": "تمثيل صوتي: عزمي حجازي",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/17Y_6-X9XHiGxBRsP5QfRscm4XMV2gV_U/view?usp=drive_link",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w16",
+      "title": {
+        "ar": "تصميم شهادة مؤتمر الناصرة الشبابي",
+        "en": "Nazareth Youth Conference — Certificate"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم شهادة المؤتمر",
+        "en": "Conference certificate design"
+      },
+      "collaborators": "معهد سبيك اب وبلدية الناصرة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 9,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w17",
+      "title": {
+        "ar": "الهوية البصرية المحدثة لصفحة الانستجرام الجديدة لمنتدى ادوارد سعيد",
+        "en": "Edward Said Forum — New Instagram Visual Identity"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "منتدى ادوارد سعيد",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w18",
+      "title": {
+        "ar": "الهوية البصرية لاسبوع النكبة",
+        "en": "Nakba Week — Visual Identity"
+      },
+      "domain": "art-direction",
+      "raw_type": "تصميم وقيادة فنية اعلامية",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اسبوع النكبة",
+        "en": "Nakba Week"
+      },
+      "collaborators": "الحركات الطابية في الشيخ مونس",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/p/1DdtqB2Esh/",
+      "featured": false,
+      "order": 2,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w19",
+      "title": {
+        "ar": "تصميم الهوية البصرية والمنشورات الخاصة باسبوع الارض",
+        "en": "Land Day Week — Visual Identity & Publications"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اسبوع الارض 1",
+        "en": "Land Day Week 1"
+      },
+      "collaborators": "الحركات الطابية في الشيخ مونس",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/p/1Bshsw1Jcm/",
+      "featured": false,
+      "order": 2,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w20",
+      "title": {
+        "ar": "فكرة بصوت وصورة",
+        "en": "An Idea in Sound and Image"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2019,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "منتدى ادوارد سعيد",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 10,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w21",
+      "title": {
+        "ar": "تصميم فيديو كليب اغنية الثالثه ثابتة",
+        "en": "Music Video — 'Al-Thaltha Thabta'"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم فيديو كليب الاغنية غناء امير مرشي وموسيقى ايوب فرح",
+        "en": "Music-video design; vocals by Amir Murshi, music by Ayoub Farah"
+      },
+      "collaborators": "امير مرشي، ايوب فرح",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/1jjW8ucyTBEYMmf5jIa4w4s4-us8ahmV-/view?usp=sharing",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w22",
+      "title": {
+        "ar": "دعوة لندوة التعليم في الزمن الموازي انتصارات وتحديات",
+        "en": "'Education in Parallel Time' — Panel Invite"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "فيديو ضمن النشاط الطلابي في منتدى ادوارد سعيد",
+        "en": "Video for student activity at the Edward Said Forum"
+      },
+      "collaborators": "منتدى ادوارد سعيد",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/1DFyF6hK9Io2LOilWiZSJTwO1WBg60kIz/view?usp=sharing",
+      "featured": false,
+      "order": 5,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w23",
+      "title": {
+        "ar": "اعلان لخط الدعم نساء ضد العنف",
+        "en": "Women Against Violence — Helpline Ad"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "كتابة وتصميم فيديو دعائي لخط نساء ضد العنف",
+        "en": "Wrote and designed a promo video for the Women Against Violence helpline"
+      },
+      "collaborators": "نساء ضد العنف",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/11UmXFuKstxsDyLWYk-ks4WRZekZmFdSm/view?usp=sharing",
+      "featured": false,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w24",
+      "title": {
+        "ar": "تصميم رزنامة - مادة دعائية - لخط نساء ضد العنف",
+        "en": "Women Against Violence — Calendar / Promo"
+      },
+      "domain": "print-editorial",
+      "raw_type": "رزنامة",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "ضمن حملة لخط نساء ضد العنف احنا معك وبكل محل",
+        "en": "Part of the helpline campaign 'We're with you, everywhere'"
+      },
+      "collaborators": "نساء ضد العنف",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w25",
+      "title": {
+        "ar": "فيديو وثائقي للتهجير القسري المستمر في فلسطين بالتزامن مع يوم الارض",
+        "en": "Documentary — Ongoing Forced Displacement"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "ضمن العمل المشترك للحركات الطلابية الفلسطينية",
+        "en": "Produced with the joint Palestinian student movements, marking Land Day"
+      },
+      "collaborators": "الحركات الطلابية الفلسطينية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/1NX1PtQ44rJ1NxqCX1dzk-KnkrkvUWbhB/view?usp=drive_link",
+      "featured": false,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w26",
+      "title": {
+        "ar": "اخراج فني لاسبوع العودة 1",
+        "en": "Return Week 1 — Art Direction"
+      },
+      "domain": "art-direction",
+      "raw_type": "اخراج فني",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اسبوع العودة 1",
+        "en": "Return Week 1"
+      },
+      "collaborators": "الحركات الطلابية الفلسطينية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/p/1AFKtQWSDK/",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w27",
+      "title": {
+        "ar": "u-planet",
+        "en": "u-planet"
+      },
+      "domain": "games",
+      "raw_type": "لعبة",
+      "year": 2021,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة تفاعلية سمعية تهدف لتعزيز الخيال في ظل الضوضاء البصرية التي نعيشها وكذلك تهدف سلسلة الالعاب لاتاحة العاب مغامرات شيقة لاصحاب التحديات والهمم",
+        "en": "An interactive audio game to spark imagination amid today's visual noise; part of a series offering rich adventure games for people with challenges and determination"
+      },
+      "collaborators": "-",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "adjacency": "u-series",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      }
+    },
+    {
+      "id": "w28",
+      "title": {
+        "ar": "المتاهة",
+        "en": "The Maze"
+      },
+      "domain": "interactive",
+      "raw_type": "حلقة تفاعلية",
+      "year": 2021,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "لون بلدك بالحياة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 1,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w29",
+      "title": {
+        "ar": "فيلم قصير - طلاب مدرسة الشرق",
+        "en": "Short Film — Al-Sharq School Students"
+      },
+      "domain": "video-film",
+      "raw_type": "فيلم",
+      "year": 2021,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "speak up",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 8,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w30",
+      "title": {
+        "ar": "تصميم الهوية البصرية والمنشورات الخاصة باسبوع الارض",
+        "en": "Land Day Week — Visual Identity & Publications"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2021,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اسبوع الارض 2",
+        "en": "Land Day Week 2"
+      },
+      "collaborators": "الحركات الطلابية في الشيخ مونس",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/p/1ZbVSXyW7w/",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w31",
+      "title": {
+        "ar": "shades of blue",
+        "en": "Shades of Blue"
+      },
+      "domain": "interactive",
+      "raw_type": "موقع تفاعلي",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "موقع تفاعلي يدمج اعمالا فنية لفنانين محليين ومقالات عن الصحة النفسية",
+        "en": "An interactive site blending local artists' work with articles on mental health"
+      },
+      "collaborators": "عبير بشتاوي ميا روبشتين عرب بشتاوي",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.dropbox.com/scl/fo/ci7hn4y99w5b165f5qknb/AFSGwj9cjcCh8dvvOZfZ1zs?rlkey=8po6a82sjhnvzfo8fv15c078d&st=92ckxku3&dl=0",
+      "featured": false,
+      "order": 2,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w32",
+      "title": {
+        "ar": "4ND10S cruiser",
+        "en": "4ND10S Cruiser"
+      },
+      "domain": "interactive",
+      "raw_type": "مجسم ثلاثي الابعاد",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "",
+        "en": ""
+      },
+      "collaborators": "-",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/14Xi7MkM4Py1ZJRdf80ZCTCqyGkDayyxo/view?usp=sharing",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w33",
+      "title": {
+        "ar": "تصميم الهوية البصرية ومنشورات مهرجان اعمار المشهد",
+        "en": "I'maar Al-Mashhad Festival — Visual Identity"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "مهرجان اعمار المشهد",
+        "en": "I'maar Al-Mashhad Festival"
+      },
+      "collaborators": "منتدى ادوارد سعيد",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.facebook.com/share/p/1HkUAjD3Mr/",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w34",
+      "title": {
+        "ar": "layla more",
+        "en": "Layla More"
+      },
+      "domain": "interactive",
+      "raw_type": "معروضة تفاعلية لمتحف",
+      "year": 2024,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "ضمن التعليم كورس لعمل معروضات لمتاحف",
+        "en": "Part of a course on creating museum exhibits"
+      },
+      "collaborators": "ماريا طعمه وايمان زيدان",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w35",
+      "title": {
+        "ar": "u-sea",
+        "en": "u-sea"
+      },
+      "domain": "games",
+      "raw_type": "لعبة",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة تفاعلية سمعية تهدف لتعزيز الخيال في ظل الضوضاء البصرية التي نعيشها وكذلك تهدف سلسلة الالعاب لاتاحة العاب مغامرات شيقة لاصحاب التحديات والهمم",
+        "en": "An interactive audio game to spark imagination amid today's visual noise; part of a series offering rich adventure games for people with challenges and determination"
+      },
+      "collaborators": "-",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 2,
+      "group": null,
+      "adjacency": "u-series",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      }
+    },
+    {
+      "id": "w36",
+      "title": {
+        "ar": "money run",
+        "en": "Money Run"
+      },
+      "domain": "games",
+      "raw_type": "لعبة",
+      "year": 2023,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة تفاعلية تدمج بين عدة العاب مثل template run, monopoly وغيرها لاكتشاف مفاهيم الرأس مالية والعبودية للحديثة عن كثب",
+        "en": "An interactive game mixing Temple Run, Monopoly and more to explore capitalism and modern servitude up close"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.dropbox.com/scl/fi/uixtdn4vlbjl5a1ldmaps/demo-vedio.mp4?rlkey=xg8syqv554yjktamdhzuolwuv&st=ixfkf8qq&dl=0",
+      "featured": false,
+      "order": 3,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w37",
+      "title": {
+        "ar": "يوم الارض فيديو احوال ارض فلسطين ٢٠٢٠",
+        "en": "Land Day — State of Palestine's Land 2020"
+      },
+      "domain": "video-film",
+      "raw_type": "فيديو",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "فيديو انميشن تثقيفي حول قضايا فلسطين عام ٢٠٢٠",
+        "en": "Educational animation on Palestinian issues in 2020"
+      },
+      "collaborators": "حركات طلابية فلسطينية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/1NX1PtQ44rJ1NxqCX1dzk-KnkrkvUWbhB/view?usp=drivesdk",
+      "featured": false,
+      "order": 9,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w38",
+      "title": {
+        "ar": "اسبوع العودة",
+        "en": "Return Week 2020"
+      },
+      "domain": "art-direction",
+      "raw_type": "اخراج فني",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اخراج فني وابداعي لاسبوع العودة عام ٢٠٢٠",
+        "en": "Creative art direction for Return Week 2020"
+      },
+      "collaborators": "حركات طلابية فلسطينية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.dropbox.com/scl/fo/1uyo04qbubcup3v3chy7c/ACAkF88gykAslbVbc79olhQ?rlkey=i76vb1z5omtxqhg62azfcui2e&st=994so9eo&dl=0",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w39",
+      "title": {
+        "ar": "Heal-O",
+        "en": "Heal-O"
+      },
+      "domain": "games",
+      "raw_type": "لعبة",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة بسيطة تدمج عوامل صحة نفسية فيها",
+        "en": "A simple game weaving in mental-health elements"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.dropbox.com/scl/fi/hqxuw8n6wv25wj8idlm34/Heal-O-video.mp4?rlkey=fwu3f7hl1ph7bgzyms0jjb5tj&st=4nj62422&dl=0",
+      "featured": false,
+      "order": 4,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w40",
+      "title": {
+        "ar": "stuck",
+        "en": "Stuck"
+      },
+      "domain": "interactive",
+      "raw_type": "ar experience",
+      "year": 2020,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "ar interactive experience about the stucked ghosts in tel Aviv university- the land of sheekh mwanes",
+        "en": "An AR experience about the ghosts stuck at Tel Aviv University — the land of Sheikh Muwannis"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.dropbox.com/scl/fo/0gk5v0v7r94gzreqwfqyi/AGA2eWXqzXm9qUwrxkiLmQA?rlkey=naqu8y4wb4yfcgequatpy3rti&st=k9lbunkc&dl=0",
+      "featured": false,
+      "order": 5,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w41",
+      "title": {
+        "ar": "لبعض",
+        "en": "To One Another"
+      },
+      "domain": "interactive",
+      "raw_type": "منصة تفاعلية",
+      "year": 2026,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "منصة تفاعلية لتوفير الدعم النفسي والمجتمعي للطلاب الاكاديميين في ظل الازمات",
+        "en": "An interactive platform offering psychological and community support to students during crises"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w42",
+      "title": {
+        "ar": "ارشيف الطلبة الفلسطيني",
+        "en": "Palestinian Student Archive"
+      },
+      "domain": "interactive",
+      "raw_type": "منصة تفاعلية",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "منصة لارشفة العمل الطلابي من قبل النكبة حتى اليوم",
+        "en": "A platform archiving student activism from before the Nakba to today"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w43",
+      "title": {
+        "ar": "حملة معاني الكرامة",
+        "en": "Meanings of Dignity — Campaign"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "حملة",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "كتابة واخراج فني لحملة اطلاق مركز كرامة المركز لمناهضة العنصرية في إسرائيل",
+        "en": "Writing and art direction for the launch campaign of Karama — the Center Against Racism in Israel"
+      },
+      "collaborators": "كرامة - المركز لمناهضة العنصرية في إسرائيل",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://m.youtube.com/watch?v=XHF_L_YoM98&fbclid=PAb21jcARQHoBleHRuA2FlbQIxMQBzcnRjBmFwcF9pZA81NjcwNjczNDMzNTI0MjcAAafDDy71GumRKIkMqJNozZrAT3eDdWelyKLKcX6I4J9uI7h_huIvtsNbGOmVmA_aem_vwM86roFCL7V4BY4lZQCbA",
+      "featured": true,
+      "order": 11,
+      "group": "karama",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w44",
+      "title": {
+        "ar": "هوية بصرية لمركز كرامة",
+        "en": "Karama Center — Visual Identity"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم الهوية البصرية لمركز كرامة - المركز لمناهضة العنصرية في إسرائيل",
+        "en": "Visual identity for Karama — the Center Against Racism in Israel"
+      },
+      "collaborators": "كرامة - المركز لمناهضة العنصرية في إسرائيل",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/reel/DQ5ZjI2DGM_/?igsh=NDFjcDQ0Z2dwYWth",
+      "featured": true,
+      "order": 5,
+      "group": "karama",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w45",
+      "title": {
+        "ar": "تصميم صدى غزة ٤",
+        "en": "Echo of Gaza 4"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2026,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم الهوية البصرية لمعرض صدى غزة ٤",
+        "en": "Visual identity for the Echo of Gaza 4 exhibition"
+      },
+      "collaborators": "التصميم بالتعاون مع غيد خطيب مقدم لصدى غزة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/DUi2FeejbBv/?igsh=MTQ5dmg5Zjk0b3M1NQ==",
+      "featured": true,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w46",
+      "title": {
+        "ar": "تصميم صدى غزة ١ ٢ ٣",
+        "en": "Echo of Gaza 1·2·3"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم الهوية البصرية والمحتوى لمعرض صدى غزة بدوراته الثلاث الاولى",
+        "en": "Visual identity and content for the first three editions of the Echo of Gaza exhibition"
+      },
+      "collaborators": "معرض صدى غزة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/DRjkNS2jV3m/?igsh=MWM5b3N6NmdnOWZm",
+      "featured": false,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w47",
+      "title": {
+        "ar": "تصميم الهوية البصرية لمخيم عدالة ال١٨ لطلبة الحقوق",
+        "en": "Adalah 18th Law-Students Camp — Visual Identity"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم الهوية البصرية ومواد مخيم عدالة ال١٨ لطلبة الحقوق",
+        "en": "Visual identity and materials for the 18th Adalah camp for law students"
+      },
+      "collaborators": "عدالة",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/DOtmYxCkxqf/?igsh=MTZqbDNpeGlvOXNxcA==",
+      "featured": false,
+      "order": 8,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w48",
+      "title": {
+        "ar": "طلبة فلسطين ١",
+        "en": "Students of Palestine 1"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2023,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم حقيبة ودفتر طلبة فلسطين ١",
+        "en": "Bag and notebook design — Students of Palestine 1"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/CvxPvOQMza_/?img_index=2&igsh=cnd1OGRrNzdxZng=",
+      "featured": false,
+      "order": 5,
+      "group": "students-of-palestine",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w49",
+      "title": {
+        "ar": "طلبة فلسطين ٢",
+        "en": "Students of Palestine 2"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم حقيبة ودفتر طلبة فلسطين ٢",
+        "en": "Bag and notebook design — Students of Palestine 2"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 6,
+      "group": "students-of-palestine",
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w50",
+      "title": {
+        "ar": "تصميم حملة الناس لبعض",
+        "en": "'People for One Another' — Campaign"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم الهوية البصرية والمحتوى لحملة الناس لبعض",
+        "en": "Visual identity and content for the campaign"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/DLFHBPZoUZ6/?igsh=ampycmE1cmk1NHhz",
+      "featured": false,
+      "order": 9,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w51",
+      "title": {
+        "ar": "تصميم الهوية البصرية لاسبوع العودة ٥",
+        "en": "Return Week 5 — Visual Identity"
+      },
+      "domain": "visual-identity",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "الاخراج الفني وتصميم الهوية البصرية والمحتوى لاسبوع العودة ٥",
+        "en": "Art direction, visual identity and content for Return Week 5"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/reel/DJMuZUtoa5G/?igsh=MTlsa24xdHZiaXBmbQ==",
+      "featured": false,
+      "order": 10,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w52",
+      "title": {
+        "ar": "لعبة اسبوع العودة ٥",
+        "en": "Return Week 5 — Game"
+      },
+      "domain": "games",
+      "raw_type": "لعبة تفاعلية",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة تفاعلية تعبر عن قضايا شعبنا الفلسطيني تزامنا مع اسبوع العودة ٥",
+        "en": "An interactive game expressing the Palestinian people's causes, timed with Return Week 5"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/reel/DJMuZUtoa5G/?igsh=MTlsa24xdHZiaXBmbQ==",
+      "featured": false,
+      "order": 5,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w53",
+      "title": {
+        "ar": "بوستر انا الجامعة والمجتمع",
+        "en": "'Me, the University and Society' — Poster"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم بوستر للقاءا الدعم النفسي",
+        "en": "Poster for psychological-support meetings"
+      },
+      "collaborators": "جمعية الثقافة العربية، محطات",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/DH_WdOhCo2J/?igsh=MXZpd2txMnd3eWExdA==",
+      "featured": true,
+      "order": 12,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w54",
+      "title": {
+        "ar": "اسبوع العودة ٤",
+        "en": "Return Week 4"
+      },
+      "domain": "art-direction",
+      "raw_type": "اخراج فني وابداعي",
+      "year": 2024,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اخراج فني وابداعي لاسبوع العودة ٤",
+        "en": "Creative art direction for Return Week 4"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/C66PD5NCP69/?igsh=MXhubXFlbmxubHd4ZQ==",
+      "featured": true,
+      "order": 5,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w55",
+      "title": {
+        "ar": "التقرير السنوي ٢٠٢٣",
+        "en": "Annual Report 2023"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2023,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تقرير جمعية الثقافة العربية السنوي لسنة ٢٠٢٣",
+        "en": "Arab Culture Association annual report, 2023"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://online.fliphtml5.com/seujp/susx/",
+      "featured": false,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w56",
+      "title": {
+        "ar": "التقرير السنوي ٢٠٢٢",
+        "en": "Annual Report 2022"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تقرير جمعية الثقافة العربية السنوي لسنة ٢٠٢٢",
+        "en": "Arab Culture Association annual report, 2022"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/CqDcmCFoaHh/?igsh=ZnRwd3NudWU4NnBx",
+      "featured": false,
+      "order": 8,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w57",
+      "title": {
+        "ar": "التقرير السنوي ٢٠٢٥",
+        "en": "Annual Report 2025"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تقرير جمعية الثقافة العربية السنوي لسنة ٢٠٢٥",
+        "en": "Arab Culture Association annual report, 2025"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://online.fliphtml5.com/bwtlo/final0/",
+      "featured": false,
+      "order": 9,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w58",
+      "title": {
+        "ar": "اسبوع العودة ٣",
+        "en": "Return Week 3"
+      },
+      "domain": "art-direction",
+      "raw_type": "اخراج فني وابداعي",
+      "year": 2023,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "اخراج فني وابداعي لاسبوع العودة ٣",
+        "en": "Creative art direction for Return Week 3"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/CsGqnslI_BQ/?igsh=MTl3b2R4b3FpdWY0ag==",
+      "featured": false,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w59",
+      "title": {
+        "ar": "تصميم مواسم سينما الانشراح ٢٠٢٢",
+        "en": "Cinema Al-Inshirah Seasons 2022"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2022,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم بوسترات سينما الانشراح ٢٠٢٢",
+        "en": "Poster designs for Cinema Al-Inshirah, 2022"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/p/CmMamRKsM8c/?igsh=aXlmODY3ZWc0aHp1",
+      "featured": false,
+      "order": 13,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w60",
+      "title": {
+        "ar": "تصميم طقيه اني اخترتك يا وطني",
+        "en": "'I Chose You, My Homeland' — Beanie"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "طقية منحة روضة بشارة عطا الله",
+        "en": "Beanie for the Rawda Bishara Atallah grant"
+      },
+      "collaborators": "جمعية الثقافة العربية",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 10,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w61",
+      "title": {
+        "ar": "كراس بلدك اولى",
+        "en": "Your Town First — Notebook"
+      },
+      "domain": "print-editorial",
+      "raw_type": "تصميم",
+      "year": 2016,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "كراس بلدك اولى لدعم المصالح التجارية في كوكب",
+        "en": "'Your Town First' notebook supporting local businesses in Kaukab"
+      },
+      "collaborators": "اتحاد الشباب الوطني الديموقراطي",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://drive.google.com/file/d/1jkIfu54LYypBpw7wMsMZ3VwLvwov1pQc/view?usp=drivesdk",
+      "featured": false,
+      "order": 11,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w62",
+      "title": {
+        "ar": "بصراحة معمل تسويق",
+        "en": "Bisaraha Marketing Lab"
+      },
+      "domain": "visual-identity",
+      "raw_type": "هوية بصرية",
+      "year": 2024,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "هوية بصرية لمكتب او معمل تسويق بصراحة",
+        "en": "Visual identity for the Bisaraha marketing lab"
+      },
+      "collaborators": "بصراحة : معمل تسويق",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 11,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w63",
+      "title": {
+        "ar": "منى بيلاتس",
+        "en": "Mona Pilates"
+      },
+      "domain": "visual-identity",
+      "raw_type": "هوية بصرية",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "هوية بصرية ابداعية لمنى إسحاق مدربة بيلاتس",
+        "en": "Creative visual identity for Mona Ishaq, Pilates instructor"
+      },
+      "collaborators": "منى إسحاق مدربة بيلاتس",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 12,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w64",
+      "title": {
+        "ar": "ma adrè by hadeel abu saleh",
+        "en": "ma adrè by Hadeel Abu Saleh"
+      },
+      "domain": "visual-identity",
+      "raw_type": "هوية بصرية",
+      "year": 2024,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "هوية بصرية ابداعية للفنانة هديل ابو صالح",
+        "en": "Creative visual identity for artist Hadeel Abu Saleh"
+      },
+      "collaborators": "ma adrè by hadeel abu saleh",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 13,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w65",
+      "title": {
+        "ar": "skillpoly",
+        "en": "SkillPoly"
+      },
+      "domain": "games",
+      "raw_type": "لعبة تفاعلية",
+      "year": 2026,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة تفاعلية تكشف الافراد على مهارات سوق العمل",
+        "en": "An interactive game introducing players to job-market skills"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 6,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w66",
+      "title": {
+        "ar": "غرفة الهرب: العنف الاقتصادي",
+        "en": "Escape Room: Economic Violence"
+      },
+      "domain": "games",
+      "raw_type": "لعبة تفاعلية",
+      "year": 2026,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "لعبة غرفة هرب افتراضية عن العنف الاقتصادي",
+        "en": "A virtual escape-room game about economic violence"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": true,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w67",
+      "title": {
+        "ar": "على خطى العودة",
+        "en": "On the Path of Return"
+      },
+      "domain": "interactive",
+      "raw_type": "جولة تفاعلية",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "جولة ar في حيفا تسرد قصة سقوط حيفا",
+        "en": "An AR tour in Haifa narrating the story of the city's fall"
+      },
+      "collaborators": "",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/reel/DJ-ScLdss8E/?igsh=cG1uaXFsa2NlcTl0",
+      "featured": false,
+      "order": 8,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w68",
+      "title": {
+        "ar": "تقويم العصر.",
+        "en": "Calendar of the Age"
+      },
+      "domain": "art-direction",
+      "raw_type": "اخراج فني وابداعي",
+      "year": 2025,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تقويم رمضاني يحمل وصفات حزازير وغعاليات رمضانية لطيفة احياءا لرمضان",
+        "en": "A Ramadan calendar with recipes, riddles and lovely Ramadan activities"
+      },
+      "collaborators": "طباخين وفنانين من فلسطين والعالم العربي",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "https://www.instagram.com/reel/DGokHedMUZx/?igsh=MXN1cjNyZjhkNThpcw==",
+      "featured": true,
+      "order": 7,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    },
+    {
+      "id": "w69",
+      "title": {
+        "ar": "معايدة عيد الاضحى",
+        "en": "Eid al-Adha Greeting"
+      },
+      "domain": "graphic-campaign",
+      "raw_type": "تصميم",
+      "year": 2017,
+      "role": {
+        "ar": "",
+        "en": ""
+      },
+      "description": {
+        "ar": "تصميم لجمعية الدفاع عن حقوق المهجرين بمناسبة عيد الاضحى",
+        "en": "Design for the Association for the Defense of the Rights of the Displaced, for Eid al-Adha"
+      },
+      "collaborators": "جمعية الدفاع عن حقوق المهجرين",
+      "tools": [],
+      "cover": {
+        "src": "",
+        "aspect": ""
+      },
+      "media": [],
+      "link": "",
+      "featured": false,
+      "order": 14,
+      "group": null,
+      "lectern": "popup",
+      "fliphtml_url": "",
+      "article": {
+        "ar": "",
+        "en": ""
+      },
+      "adjacency": null
+    }
+  ],
+  "groups": {
+    "speak-up": {
+      "title": {
+        "ar": "سبيك اب",
+        "en": "Speak Up"
+      },
+      "domain": "graphic-campaign",
+      "order": 1
+    },
+    "karama": {
+      "title": {
+        "ar": "مركز كرامة",
+        "en": "Karama Center"
+      },
+      "domain": "visual-identity",
+      "order": 3
+    },
+    "students-of-palestine": {
+      "title": {
+        "ar": "طلبة فلسطين",
+        "en": "Students of Palestine"
+      },
+      "domain": "print-editorial",
+      "order": 4
+    }
+  }
+}

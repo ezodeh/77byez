@@ -1,0 +1,116 @@
+{
+  "partners": [
+    {
+      "id": "p01",
+      "name": { "ar": "جمعية الثقافة العربية", "en": "Arab Culture Association" },
+      "type": "org",
+      "count": 15,
+      "logo": "",
+      "order": 1
+    },
+    {
+      "id": "p02",
+      "name": { "ar": "لون بلدك بالحياة", "en": "Color Your Country With Life" },
+      "type": "org",
+      "count": 8,
+      "logo": "",
+      "order": 2
+    },
+    {
+      "id": "p03",
+      "name": { "ar": "منتدى ادوارد سعيد", "en": "Edward Said Forum" },
+      "type": "org",
+      "count": 5,
+      "logo": "",
+      "order": 3
+    },
+    {
+      "id": "p04",
+      "name": { "ar": "معهد سبيك اب", "en": "Speak Up Institute" },
+      "type": "org",
+      "count": 5,
+      "logo": "",
+      "order": 4
+    },
+    {
+      "id": "p05",
+      "name": { "ar": "الحركات الطلابية الفلسطينية", "en": "Palestinian Student Movements" },
+      "type": "org",
+      "count": 4,
+      "logo": "",
+      "order": 5
+    },
+    {
+      "id": "p06",
+      "name": { "ar": "كرامة - المركز لمناهضة العنصرية في إسرائيل", "en": "Karama — The Center Against Racism in Israel" },
+      "type": "org",
+      "count": 2,
+      "logo": "",
+      "order": 6
+    },
+    {
+      "id": "p07",
+      "name": { "ar": "نساء ضد العنف", "en": "Women Against Violence" },
+      "type": "org",
+      "count": 2,
+      "logo": "",
+      "order": 7
+    },
+    {
+      "id": "p08",
+      "name": { "ar": "عدالة", "en": "Adalah" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 8
+    },
+    {
+      "id": "p09",
+      "name": { "ar": "المؤسسة العربية لحقوق الانسان", "en": "Arab Association for Human Rights" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 9
+    },
+    {
+      "id": "p10",
+      "name": { "ar": "حق وبلدنا", "en": "Haq & Baladna" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 10
+    },
+    {
+      "id": "p11",
+      "name": { "ar": "معرض صدى غزة", "en": "Echo of Gaza Exhibition" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 11
+    },
+    {
+      "id": "p12",
+      "name": { "ar": "اتحاد الشباب الوطني الديموقراطي", "en": "National Democratic Youth Union" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 12
+    },
+    {
+      "id": "p13",
+      "name": { "ar": "جمعية الدفاع عن حقوق المهجرين", "en": "Association for Defense of the Displaced's Rights" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 13
+    },
+    {
+      "id": "p14",
+      "name": { "ar": "محطات", "en": "Mahattat" },
+      "type": "org",
+      "count": 1,
+      "logo": "",
+      "order": 14
+    }
+  ]
+}
