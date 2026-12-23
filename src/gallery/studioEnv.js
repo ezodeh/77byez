@@ -15,73 +15,59 @@ function buildEquirectTexture() {
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
 
+  // A real reference like this one reads as vividly lit almost everywhere you look at it —
+  // there is barely any true black side to it. A single band against an otherwise dark
+  // background (the previous version here) only lit the logo from one direction, leaving
+  // most of its surface to fall into near-black shadow instead. The fix is coverage: a
+  // rainbow filling most of the sphere, not a bright strip in an otherwise empty one.
   const vGrad = ctx.createLinearGradient(0, 0, 0, h);
-  vGrad.addColorStop(0, '#040406');
-  vGrad.addColorStop(0.4, '#0a0c12');
-  vGrad.addColorStop(0.5, '#171a22');
-  vGrad.addColorStop(0.6, '#0a0c12');
-  vGrad.addColorStop(1, '#020203');
+  vGrad.addColorStop(0, '#15131c');
+  vGrad.addColorStop(0.5, '#262035');
+  vGrad.addColorStop(1, '#0d0b12');
   ctx.fillStyle = vGrad;
   ctx.fillRect(0, 0, w, h);
 
-  function softRect(cx, cy, rw, rh, feather, color, alpha = 1) {
+  // Two full-width rainbow bands, offset in hue and placed to cover most of the vertical
+  // range above the "floor" direction — between them, almost any reflection angle lands on
+  // vivid color instead of the plain background.
+  function rainbowBand(y0, y1, stops, alpha) {
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    stops.forEach(([pos, color]) => grad.addColorStop(pos, color));
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = feather;
-    ctx.fillStyle = color;
-    ctx.fillRect(cx - rw / 2, cy - rh / 2, rw, rh);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y0, w, y1 - y0);
     ctx.restore();
   }
+  rainbowBand(h * 0.04, h * 0.42, [
+    [0, '#ff3b30'], [0.17, '#ff9500'], [0.34, '#ffd60a'], [0.5, '#34c759'],
+    [0.67, '#00c7be'], [0.84, '#5e5ce6'], [1, '#ff2d92'],
+  ], 0.95);
+  rainbowBand(h * 0.46, h * 0.78, [
+    [0, '#5e5ce6'], [0.17, '#ff2d92'], [0.34, '#ff3b30'], [0.5, '#ff9500'],
+    [0.67, '#ffd60a'], [0.84, '#34c759'], [1, '#00c7be'],
+  ], 0.75);
 
-  // The rainbow on a chrome/glass subject in a real render like the reference comes from
-  // the material *reflecting* something that is itself a rainbow gradient (a lit prism
-  // strip, a gradient gel on a softbox) — not from painting rainbow onto the subject's own
-  // surface. A mirror-like material just shows whatever is in front of it; put the rainbow
-  // in the environment instead and a plain chrome material reproduces the reference's look
-  // on its own, including the dark-material-between-highlights read a position-based color
-  // override can't get right.
-  const rainbowGrad = ctx.createLinearGradient(w * 0.05, 0, w, 0);
-  rainbowGrad.addColorStop(0, '#ff3b30');
-  rainbowGrad.addColorStop(0.17, '#ff9500');
-  rainbowGrad.addColorStop(0.34, '#ffd60a');
-  rainbowGrad.addColorStop(0.5, '#34c759');
-  rainbowGrad.addColorStop(0.67, '#00c7be');
-  rainbowGrad.addColorStop(0.84, '#5e5ce6');
-  rainbowGrad.addColorStop(1, '#ff2d92');
-  ctx.save();
-  ctx.shadowColor = 'rgba(255,255,255,0.9)';
-  ctx.shadowBlur = 65;
-  ctx.fillStyle = rainbowGrad;
-  // Wide enough to wrap most of the dome, so the logo catches it from most angles as it
-  // slowly rotates rather than only when turned to one specific side.
-  ctx.fillRect(0, h * 0.1, w, h * 0.24);
-  ctx.restore();
-  // White-hot core running through the middle of the band — real dispersion is whitest at
-  // its center, with color only fringing at the edges, not uniform rainbow throughout.
+  // White-hot core streaks — real dispersion is whitest at its brightest point, with color
+  // fringing around it, not uniform rainbow with no highlight at all.
   ctx.save();
   ctx.shadowColor = '#ffffff';
-  ctx.shadowBlur = 35;
-  ctx.fillStyle = 'rgba(255,255,255,0.95)';
-  ctx.fillRect(0, h * 0.16, w, h * 0.065);
+  ctx.shadowBlur = 45;
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillRect(0, h * 0.2, w, h * 0.05);
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.fillRect(0, h * 0.58, w, h * 0.035);
   ctx.restore();
 
-  // Fill — opposite side, cooler and dimmer, so the two strokes of the logo (which face
-  // slightly different directions) each pick up a distinct catch-light instead of sharing one.
-  softRect(w * 0.16, h * 0.34, w * 0.18, h * 0.13, 75, '#d7e6ff', 0.55);
-
-  // Low rim/back strip.
-  softRect(w * 0.5, h * 0.64, w * 0.55, h * 0.025, 35, '#ffffff', 0.3);
-
-  // Faint ceiling-grid lines over the key light's half of the dome, like a studio softbox
-  // array — breaks the highlight streak up with subtle banding instead of one smooth blob.
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  // Faint ceiling-grid lines, like a studio softbox array — breaks the bands up with subtle
+  // structure instead of one smooth uninterrupted gradient.
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
   ctx.lineWidth = 1;
-  for (let i = 0; i < 7; i++) {
-    const y = h * 0.08 + i * (h * 0.075);
+  for (let i = 0; i < 10; i++) {
+    const y = h * 0.04 + i * (h * 0.075);
     ctx.beginPath();
-    ctx.moveTo(w * 0.38, y);
-    ctx.lineTo(w * 0.98, y);
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
     ctx.stroke();
   }
 
