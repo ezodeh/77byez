@@ -52,6 +52,7 @@ export const TIER_SETTINGS = {
     grain: true,
     shadows: false,
     reflection: true,
+    dof: true,
   },
   MID: {
     pixelRatioCap: 1.75,
@@ -61,6 +62,7 @@ export const TIER_SETTINGS = {
     grain: false,
     shadows: false,
     reflection: true,
+    dof: true,
   },
   LOW: {
     pixelRatioCap: 1.5,
@@ -70,5 +72,6 @@ export const TIER_SETTINGS = {
     grain: false,
     shadows: false,
     reflection: false,
+    dof: false,
   },
 };
