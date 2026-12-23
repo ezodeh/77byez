@@ -20,10 +20,14 @@ function buildDomeTexture() {
     { x: 0.28, y: 0.20, r: 0.26, c: '109,94,240' },
     { x: 0.68, y: 0.12, r: 0.22, c: '34,211,238' },
     { x: 0.82, y: 0.30, r: 0.20, c: '232,121,249' },
+    // Centered lower in the texture (larger y = nearer the horizon band the fixed preview
+    // camera actually frames) so there's a rich wash of color directly ahead, not only up
+    // near the zenith where the hero shot's limited pitch range rarely reaches.
+    { x: 0.48, y: 0.42, r: 0.3, c: '99,179,237' },
   ];
   for (const n of nebulaSpots) {
     const g = ctx.createRadialGradient(n.x*w, n.y*h, 0, n.x*w, n.y*h, n.r*w);
-    g.addColorStop(0, `rgba(${n.c},0.10)`);
+    g.addColorStop(0, `rgba(${n.c},0.22)`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
@@ -37,8 +41,8 @@ function buildDomeTexture() {
   const bandLen = w * 1.3, bandWidth = h * 0.34;
   const band = ctx.createLinearGradient(0, -bandWidth/2, 0, bandWidth/2);
   band.addColorStop(0, 'rgba(20,20,40,0)');
-  band.addColorStop(0.5, 'rgba(109,94,240,0.16)');
-  band.addColorStop(0.5, 'rgba(150,170,255,0.14)');
+  band.addColorStop(0.5, 'rgba(109,94,240,0.3)');
+  band.addColorStop(0.5, 'rgba(150,170,255,0.26)');
   band.addColorStop(1, 'rgba(20,20,40,0)');
   ctx.fillStyle = band;
   ctx.fillRect(-bandLen/2, -bandWidth/2, bandLen, bandWidth);
@@ -225,7 +229,7 @@ export function buildNebulaWisp(color, scale) {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    opacity: 0.14,
+    opacity: 0.26,
     fog: false,
     toneMapped: false,
   });
@@ -311,10 +315,12 @@ export class Sky {
       buildNebulaWisp('34,211,238', 70),
       buildNebulaWisp('232,121,249', 80),
     ];
-    // Elevated well above the horizon so the color wash reads as high atmosphere, not a
-    // ring of haze sitting at the edge of the hall.
+    // Elevated above the horizon so the color wash reads as high atmosphere, not a ring of
+    // haze sitting at the edge of the hall — but kept ahead of the origin (negative z, the
+    // preview camera's forward direction) and within its narrow pitch range, rather than
+    // scattered behind where the fixed hero shot never turns to see them.
     const wispPositions = [
-      [90, 130, -140], [-120, 110, 100], [40, 150, 150],
+      [70, 60, -130], [-85, 45, -160], [15, 75, -110],
     ];
     this.nebulaWisps.forEach((w, i) => {
       w.position.set(...wispPositions[i]);

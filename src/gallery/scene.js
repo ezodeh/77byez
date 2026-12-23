@@ -85,7 +85,7 @@ export class GalleryApp {
     // broad area light throws the long, continuous highlight streak a real product-photo
     // softbox gives (what was missing against the reference render), because the lit
     // region on the surface is as wide as the light itself, not a single point.
-    const keyLight = new THREE.RectAreaLight(0xfff2e0, 26, 3.4, 1.6);
+    const keyLight = new THREE.RectAreaLight(0xfff2e0, 34, 3.4, 1.6);
     keyLight.position.set(1.6, 4.4, 3.4);
     keyLight.lookAt(0, 1.5, 0);
     this.scene.add(keyLight);

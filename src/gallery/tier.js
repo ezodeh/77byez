@@ -47,7 +47,7 @@ export const TIER_SETTINGS = {
   HIGH: {
     pixelRatioCap: 2,
     reflectorScale: 1,
-    starCounts: [3500, 2500, 1500],
+    starCounts: [4800, 3200, 1900],
     bloom: true,
     grain: true,
     shadows: false,

@@ -183,18 +183,18 @@ function buildMaterial(uniforms, envMap) {
     // core no longer has to compromise its own reflectivity to sell that, and doing so was
     // what made it go flat/gray in unlit areas.
     metalness: 0.75,
-    roughness: 0.1,
+    roughness: 0.07,
     transparent: true,
     opacity: 0.65,
     depthWrite: true,
     clearcoat: 1,
-    clearcoatRoughness: 0.03,
+    clearcoatRoughness: 0.015,
     iridescence: 1,
     iridescenceIOR: 1.3,
     iridescenceThicknessRange: [180, 500],
     emissive: 0x000000,
     envMap: envMap || null,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.8,
   });
   attachHueFlow(material, uniforms, 1.3);
   return material;
