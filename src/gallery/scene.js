@@ -4,6 +4,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { Sky } from './stars.js';
 import { createFloor } from './floor.js';
 import { createDome } from './dome.js';
+import { createStudioEnvMap } from './studioEnv.js';
 import { Logo } from './logo.js';
 import { buildLayout } from './layout.js';
 import { buildPanels } from '../data/model.js';
@@ -91,27 +92,6 @@ export class GalleryApp {
     this.scene.add(keyLight);
     this.keyLight = keyLight;
 
-    // Plain bright, unlit cards with no light-emitting behavior of their own — placed high
-    // enough to stay outside the preview camera's normal framing (verified by render, not
-    // just by the angle math). Their only job is to exist as something bright and
-    // rectangular for the logo's baked environment map to reflect: a real RectAreaLight
-    // illuminates a surface directly, but what actually produces the long, continuous
-    // streak highlight a studio product photo gets is the surface *reflecting the visible
-    // shape of the softbox itself* — that needs a reflected object, not just a light.
-    const reflectionCards = [
-      { pos: [5, 24, -4], size: [10, 5], color: 0xfff6ea },
-      { pos: [-12, 20, 6], size: [9, 4.5], color: 0xeaf2ff },
-    ];
-    reflectionCards.forEach(({ pos, size, color }) => {
-      const card = new THREE.Mesh(
-        new THREE.PlaneGeometry(size[0], size[1]),
-        new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false }),
-      );
-      card.position.set(...pos);
-      card.lookAt(0, 1.5, 0);
-      this.scene.add(card);
-    });
-
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
 
@@ -126,6 +106,11 @@ export class GalleryApp {
     const dome = createDome(this.envMap);
     this.scene.add(dome.group);
     this.dome = dome;
+
+    // A dedicated studio-lighting environment for the logo specifically (see
+    // studioEnv.js) — its glass/chrome needs a proper authored catch-light to reflect,
+    // which the gallery itself (flat gray panels, mostly empty dark air) doesn't have.
+    this.studioEnvMap = createStudioEnvMap(this.renderer);
 
     const fx = createEffects(this.renderer, this.scene, this.camera, this.tier);
     this.composer = fx.composer;
@@ -145,7 +130,7 @@ export class GalleryApp {
 
     this.logo = new Logo(this.renderer, this.logoAsset);
     this.scene.add(this.logo.group);
-    this.logo.ready.then(() => this._bakeLogoEnvironment());
+    this.logo.ready.then(() => this.logo.setEnvMap(this.studioEnvMap));
 
     const panels = buildPanels(data.works);
     this.panels = panels;
@@ -172,34 +157,6 @@ export class GalleryApp {
         onLockError: () => this._onDesktopLockFailed(),
       });
       this.immersiveControls.pause();
-    }
-  }
-
-  // Replaces the logo's generic RoomEnvironment reflection with one baked from the actual
-  // gallery (panels, reflective floor, sky) as seen from the origin — where the centerpiece
-  // sits — so its glass/chrome shows the real surrounding space instead of an empty studio.
-  // One-time bake, not a live probe: a PMREM convolution is too heavy to repeat every frame,
-  // and nothing it would capture (panel layout, floor, sky) moves after populate() builds it.
-  // The logo itself is hidden for the capture so it doesn't reflect its own unlit backside.
-  _bakeLogoEnvironment() {
-    if (!this.logo?.mesh) return;
-    const { mesh, shellMesh } = this.logo;
-    const meshVisible = mesh.visible;
-    const shellVisible = shellMesh ? shellMesh.visible : false;
-    mesh.visible = false;
-    if (shellMesh) shellMesh.visible = false;
-
-    try {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      this.galleryEnvMap = pmrem.fromScene(this.scene, 0.035).texture;
-      pmrem.dispose();
-      this.logo.setEnvMap(this.galleryEnvMap);
-    } catch (err) {
-      console.warn('[scene] gallery env bake failed, falling back to room environment:', err);
-      this.logo.setEnvMap(this.envMap);
-    } finally {
-      mesh.visible = meshVisible;
-      if (shellMesh) shellMesh.visible = shellVisible;
     }
   }
 
