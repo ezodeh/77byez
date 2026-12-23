@@ -1,12 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-
-// One-time LTC lookup-table setup RectAreaLight needs to shade correctly — has to run
-// before any RectAreaLight is used, and only needs to happen once per page load.
-RectAreaLightUniformsLib.init();
 import { Sky } from './stars.js';
 import { createFloor } from './floor.js';
+import { createDome } from './dome.js';
 import { Logo } from './logo.js';
 import { buildLayout } from './layout.js';
 import { buildPanels } from '../data/model.js';
@@ -17,6 +14,10 @@ import { PreviewControls } from './controlsPreview.js';
 import { MobileControls, isTouchDevice } from './controlsMobile.js';
 import { applyTheme } from './themes.js';
 import { onLangChange } from '../ui/language.js';
+
+// One-time LTC lookup-table setup RectAreaLight needs to shade correctly — has to run
+// before any RectAreaLight is used, and only needs to happen once per page load.
+RectAreaLightUniformsLib.init();
 
 const EYE_HEIGHT = 1.6;
 
@@ -100,6 +101,10 @@ export class GalleryApp {
     this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
     this.scene.environment = this.envMap;
+
+    const dome = createDome(this.envMap);
+    this.scene.add(dome.group);
+    this.dome = dome;
 
     const fx = createEffects(this.renderer, this.scene, this.camera, this.tier);
     this.composer = fx.composer;
