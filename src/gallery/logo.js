@@ -68,13 +68,25 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vHuePos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHuePos = transformed;');
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vHuePos;\nvarying vec3 vHueNormal;\nvarying vec3 vHueViewDir;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vHuePos = transformed;
+        vHueNormal = normalize(normalMatrix * normal);
+        vec4 vHueMvPos = modelViewMatrix * vec4(transformed, 1.0);
+        vHueViewDir = normalize(-vHueMvPos.xyz);`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         varying vec3 vHuePos;
+        varying vec3 vHueNormal;
+        varying vec3 vHueViewDir;
         uniform float uTime;
         vec3 hue2rgb(float h) {
           vec3 p = abs(fract(h + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0);
@@ -96,19 +108,33 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
                 mix(hueflowHash(i + vec3(0.0,1.0,1.0)), hueflowHash(i + vec3(1.0,1.0,1.0)), f.x), f.y),
             f.z);
         }
-        float hueflowMask(vec3 pos, float t) {
-          float n = hueflowNoise(pos * 1.6 + vec3(0.0, t * 0.16, t * 0.09));
-          return smoothstep(0.32, 0.78, n);
+        // Two octaves of drifting noise, each sampled along its own independent drift
+        // vector, read as a slow-moving fluid rather than a static speckle field: the
+        // coarse octave gives big pooling blobs, the finer offset one breaks their edges
+        // up like a liquid surface instead of a perfectly smooth blob.
+        float hueflowFbm(vec3 p, float t) {
+          float base = hueflowNoise(p * 1.1 + vec3(t * 0.05, t * 0.21, -t * 0.04));
+          float detail = hueflowNoise(p * 2.6 + vec3(-t * 0.09, t * 0.13, t * 0.07) + 11.0);
+          return base * 0.68 + detail * 0.32;
+        }
+        // Grazing angles read as the chrome/clearcoat surface itself (what a real vessel's
+        // skin looks like end-on); face-on, the skin reads thinner and the moving light
+        // inside takes over instead — that angle dependency is what sells "glowing liquid
+        // inside a body" rather than "color painted on top of a surface".
+        float hueflowFresnel(vec3 n, vec3 v, float power) {
+          return pow(1.0 - clamp(dot(normalize(n), normalize(v)), 0.0, 1.0), power);
         }`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         {
-          float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.055);
+          float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.05);
           vec3 spectral = hue2rgb(hue);
-          float mask = hueflowMask(vHuePos, uTime);
-          diffuseColor.rgb = mix(diffuseColor.rgb, spectral, mask * 0.85);
+          float liquid = hueflowFbm(vHuePos * 1.4, uTime);
+          float mask = smoothstep(0.2, 0.6, liquid);
+          float reveal = mix(1.0, 0.58, hueflowFresnel(vHueNormal, vHueViewDir, 1.3));
+          diffuseColor.rgb = mix(diffuseColor.rgb, spectral, mask * 0.9 * reveal);
         }`,
       );
     if (emissiveStrength > 0) {
@@ -116,16 +142,18 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         {
-          float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.055);
+          float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.05);
           vec3 spectral = hue2rgb(hue);
-          float mask = hueflowMask(vHuePos, uTime);
-          totalEmissiveRadiance += spectral * mask * ${emissiveStrength.toFixed(3)};
+          float liquid = hueflowFbm(vHuePos * 1.4, uTime);
+          float mask = smoothstep(0.2, 0.6, liquid);
+          float reveal = mix(1.0, 0.58, hueflowFresnel(vHueNormal, vHueViewDir, 1.3));
+          totalEmissiveRadiance += spectral * mask * reveal * ${emissiveStrength.toFixed(3)} * (0.7 + mask * 0.8);
         }`,
       );
     }
     material.userData.shader = shader;
   };
-  material.customProgramCacheKey = () => `logo-hue-flow-v3-${emissiveStrength}`;
+  material.customProgramCacheKey = () => `logo-hue-flow-v4-liquid-${emissiveStrength}`;
 }
 
 // Glass with an iridescent sheen, not solid chrome. `transmission` was the physically
