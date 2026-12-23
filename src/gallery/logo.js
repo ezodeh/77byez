@@ -24,34 +24,6 @@ function centerAndScale(geometry, targetHeight, depthScale = 1) {
   return geometry;
 }
 
-// Builds an outer "shell" geometry by pushing every vertex outward along its own vertex
-// normal by a fixed distance. A previous attempt at "chrome inside a glass shell" instead
-// scaled a cloned mesh uniformly from a single shared center — on a shape this complex and
-// concave (nothing like a sphere), the distance from that one center varies wildly across
-// the surface, so different parts of the shell ended up sitting at wildly different
-// distances from the core: sunk into it in some spots, floating visibly clear of it in
-// others. Offsetting per-vertex along the surface's own local normal instead keeps the
-// gap between shell and core the same size everywhere, regardless of how the shape
-// curves, which is what a real glass casing around an object would actually look like.
-function buildShellGeometry(sourceGeometry, offset) {
-  const shell = sourceGeometry.clone();
-  if (!shell.attributes.normal) shell.computeVertexNormals();
-  const pos = shell.attributes.position;
-  const norm = shell.attributes.normal;
-  for (let i = 0; i < pos.count; i++) {
-    pos.setXYZ(
-      i,
-      pos.getX(i) + norm.getX(i) * offset,
-      pos.getY(i) + norm.getY(i) * offset,
-      pos.getZ(i) + norm.getZ(i) * offset,
-    );
-  }
-  pos.needsUpdate = true;
-  shell.computeBoundingBox();
-  shell.computeBoundingSphere();
-  return shell;
-}
-
 // Injects a slowly animated spectral hue flow (cyan -> green -> yellow -> orange -> magenta -> violet)
 // into the material's diffuse color, mapped along the mesh's local geometry, ahead of PBR lighting.
 // On a metallic surface, diffuseColor mostly tints reflections rather than reading as true color —
@@ -170,18 +142,16 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
 // surface. Iridescence is untouched at full strength — that's the sheen quality that was
 // already right and isn't the reason it read as chrome.
 //
-// A separate "glass shell" mesh wrapping this core (the chrome/iridescent surface) is
-// built below via buildShellGeometry/buildShellMaterial — a uniformly-scaled version of
-// that idea was tried and abandoned earlier for reading as a rendering glitch rather than
-// glass (see buildShellGeometry's comment for why); the per-vertex normal offset there is
-// a different technique that doesn't have that problem.
+// An earlier version of this material wrapped the core in a separate offset "glass
+// shell" mesh to sell the glass read. On this flat-faced extruded geometry (see
+// loadSvgGeometry) the per-vertex normal offset that shell relied on pinches oddly right
+// at the bevel edges, where normals change direction over very few vertices — it read as
+// a rendering glitch (a dark double-edge ring) rather than glass. The core material's own
+// clearcoat + iridescence + a real environment to reflect already carries the glass/chrome
+// look on its own now, so there's no second mesh any more.
 function buildMaterial(uniforms, envMap) {
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xf2f2f2,
-    // Pushed back toward vivid chrome (high metalness/clearcoat/env response) now that the
-    // outer shell (buildShellMaterial, below) independently carries the "glass" read — the
-    // core no longer has to compromise its own reflectivity to sell that, and doing so was
-    // what made it go flat/gray in unlit areas.
     metalness: 0.75,
     roughness: 0.07,
     transparent: true,
@@ -198,29 +168,6 @@ function buildMaterial(uniforms, envMap) {
   });
   attachHueFlow(material, uniforms, 1.3);
   return material;
-}
-
-// The outer casing: clear enough that the chrome/iridescent core underneath reads as the
-// dominant color and shape, but present enough (rim reflection, a little body tint) to
-// read as an actual glass boundary around it rather than an invisible envelope. No hue-flow
-// shader here — the moving color belongs to the core; the shell is just what's containing it.
-function buildShellMaterial(envMap) {
-  return new THREE.MeshPhysicalMaterial({
-    color: 0xeaf4ff,
-    metalness: 0,
-    roughness: 0.08,
-    transparent: true,
-    opacity: 0.16,
-    depthWrite: false,
-    // FrontSide, not double — this is viewed from outside an enclosing shell, and
-    // rendering its inner (far-side) faces too risks them drawing over the near faces
-    // depending on triangle order, since neither writes depth to test against the other.
-    side: THREE.FrontSide,
-    clearcoat: 1,
-    clearcoatRoughness: 0.05,
-    envMap: envMap || null,
-    envMapIntensity: 1.0,
-  });
 }
 
 function buildPedestal() {
@@ -311,29 +258,26 @@ function loadObjGeometry(url) {
   });
 }
 
-function loadSvgGeometry(url) {
+function loadSvgGeometry(url, extrudeOptions = { depth: 20, bevelEnabled: true, bevelThickness: 4, bevelSize: 3, bevelSegments: 3 }) {
   return new Promise((resolve, reject) => {
     new SVGLoader().load(
       url,
       (data) => {
+        // Every shape found (both strokes of a multi-contour brand mark, not just the
+        // largest one) is merged into a single geometry — matching loadObjGeometry's own
+        // merge-everything approach, rather than keeping just one shape and silently
+        // dropping the rest.
         const geometries = [];
         data.paths.forEach((path) => {
           const shapes = SVGLoader.createShapes(path);
           shapes.forEach((shape) => {
-            geometries.push(new THREE.ExtrudeGeometry(shape, { depth: 20, bevelEnabled: true, bevelThickness: 4, bevelSize: 3, bevelSegments: 3 }));
+            const geo = new THREE.ExtrudeGeometry(shape, extrudeOptions);
+            geometries.push(geo.index ? geo.toNonIndexed() : geo);
           });
         });
         if (!geometries.length) { reject(new Error('SVG has no paths')); return; }
-        // Pick the path with the most geometry as a pragmatic default — owner-supplied
-        // brand SVGs are typically a single compound path.
-        let merged = geometries[0];
-        if (geometries.length > 1) {
-          let maxCount = 0;
-          geometries.forEach((g) => {
-            const count = g.attributes.position.count;
-            if (count > maxCount) { maxCount = count; merged = g; }
-          });
-        }
+        const merged = geometries.length > 1 ? mergeGeometries(geometries, false) : geometries[0];
+        if (!merged) { reject(new Error('Failed to merge SVG shapes')); return; }
         resolve(centerAndScale(merged, TARGET_HEIGHT));
       },
       undefined,
@@ -359,7 +303,15 @@ export class Logo {
     let geometry;
     try {
       if (type === 'obj' && url) geometry = await loadObjGeometry(url);
-      else if (type === 'svg' && url) geometry = await loadSvgGeometry(url);
+      else if (type === 'svg' && url) {
+        // Tuned for the traced brand-mark SVG's 1280-unit viewBox: depth is the flat
+        // front/back face's thickness, bevelThickness+bevelSize the small rounded edge
+        // where that flat face meets the side — deliberately small relative to depth, so
+        // the face reads as flat with a soft edge rather than rounding into a full tube.
+        geometry = await loadSvgGeometry(url, {
+          depth: 85, bevelEnabled: true, bevelThickness: 16, bevelSize: 13, bevelSegments: 6, curveSegments: 24,
+        });
+      }
       else geometry = await loadPlaceholderGeometry();
     } catch (err) {
       console.warn('[logo] falling back to placeholder geometry:', err);
@@ -374,13 +326,6 @@ export class Logo {
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.position.y = 0.35 + TARGET_HEIGHT / 2;
     this.group.add(this.mesh);
-
-    // Shell offset is small relative to the ~2.2m model — enough to clear the core
-    // everywhere (verified by rendering it) without reading as a separate floating object.
-    const shellGeometry = buildShellGeometry(geometry, 0.045);
-    this.shellMesh = new THREE.Mesh(shellGeometry, buildShellMaterial(this._envMap));
-    this.shellMesh.position.copy(this.mesh.position);
-    this.group.add(this.shellMesh);
   }
 
   setEnvMap(envMap) {
@@ -388,10 +333,6 @@ export class Logo {
     if (this.mesh) {
       this.mesh.material.envMap = envMap;
       this.mesh.material.needsUpdate = true;
-    }
-    if (this.shellMesh) {
-      this.shellMesh.material.envMap = envMap;
-      this.shellMesh.material.needsUpdate = true;
     }
   }
 

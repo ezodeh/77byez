@@ -91,5 +91,5 @@
   },
   "theme": "default",
   "performanceTier": "auto",
-  "logoAsset": { "type": "obj", "url": "/logo/logo.obj" }
+  "logoAsset": { "type": "svg", "url": "/logo/logo-mark-flat.svg" }
 }
