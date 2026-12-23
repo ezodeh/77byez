@@ -132,9 +132,10 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
           float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.05);
           vec3 spectral = hue2rgb(hue);
           float liquid = hueflowFbm(vHuePos * 1.4, uTime);
-          float mask = smoothstep(0.2, 0.6, liquid);
-          float reveal = mix(1.0, 0.58, hueflowFresnel(vHueNormal, vHueViewDir, 1.3));
-          diffuseColor.rgb = mix(diffuseColor.rgb, spectral, mask * 0.9 * reveal);
+          float shimmer = smoothstep(0.15, 0.75, liquid);
+          float mask = mix(0.74, 1.0, shimmer);
+          float reveal = mix(1.0, 0.78, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
+          diffuseColor.rgb = mix(diffuseColor.rgb, spectral, mask * reveal);
         }`,
       );
     if (emissiveStrength > 0) {
@@ -145,9 +146,10 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
           float hue = fract(vHuePos.y * 0.5 + vHuePos.x * 0.18 + uTime * 0.05);
           vec3 spectral = hue2rgb(hue);
           float liquid = hueflowFbm(vHuePos * 1.4, uTime);
-          float mask = smoothstep(0.2, 0.6, liquid);
-          float reveal = mix(1.0, 0.58, hueflowFresnel(vHueNormal, vHueViewDir, 1.3));
-          totalEmissiveRadiance += spectral * mask * reveal * ${emissiveStrength.toFixed(3)} * (0.7 + mask * 0.8);
+          float shimmer = smoothstep(0.15, 0.75, liquid);
+          float mask = mix(0.74, 1.0, shimmer);
+          float reveal = mix(1.0, 0.78, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
+          totalEmissiveRadiance += spectral * mask * reveal * ${emissiveStrength.toFixed(3)};
         }`,
       );
     }
@@ -194,7 +196,7 @@ function buildMaterial(uniforms, envMap) {
     envMap: envMap || null,
     envMapIntensity: 1.6,
   });
-  attachHueFlow(material, uniforms, 0.95);
+  attachHueFlow(material, uniforms, 1.3);
   return material;
 }
 

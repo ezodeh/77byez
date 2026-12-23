@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+
+// One-time LTC lookup-table setup RectAreaLight needs to shade correctly — has to run
+// before any RectAreaLight is used, and only needs to happen once per page load.
+RectAreaLightUniformsLib.init();
 import { Sky } from './stars.js';
 import { createFloor } from './floor.js';
 import { Logo } from './logo.js';
@@ -73,15 +78,17 @@ export class GalleryApp {
     const hemi = new THREE.HemisphereLight(0x1a1a26, 0x000000, 0.35);
     this.scene.add(hemi);
 
-    // A dedicated hero key light aimed at the logo (the only punctual light in the scene —
-    // everything else relies on the hemisphere + environment map). Panels/floor are far
-    // enough from its cone and fall off fast enough (physically-correct inverse-square,
-    // three.js >=0.160 units) that it reads as a focused highlight on the centerpiece
-    // rather than a general scene light.
-    const keyLight = new THREE.SpotLight(0xfff4e0, 55, 16, Math.PI / 8.5, 0.55, 1.6);
-    keyLight.position.set(2.1, 4.6, 3.6);
-    keyLight.target.position.set(0, 1.5, 0);
-    this.scene.add(keyLight, keyLight.target);
+    // A soft rectangular "studio panel" light aimed at the logo — the only punctual light
+    // in the scene, everything else relies on the hemisphere + environment map. A point/
+    // spot source only ever throws a small round hotspot on a glossy curved surface; a
+    // broad area light throws the long, continuous highlight streak a real product-photo
+    // softbox gives (what was missing against the reference render), because the lit
+    // region on the surface is as wide as the light itself, not a single point.
+    const keyLight = new THREE.RectAreaLight(0xfff2e0, 26, 3.4, 1.6);
+    keyLight.position.set(1.6, 4.4, 3.4);
+    keyLight.lookAt(0, 1.5, 0);
+    this.scene.add(keyLight);
+    this.keyLight = keyLight;
 
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
