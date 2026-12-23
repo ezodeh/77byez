@@ -164,9 +164,9 @@ function buildMaterial(uniforms, envMap) {
     iridescenceThicknessRange: [180, 500],
     emissive: 0x000000,
     envMap: envMap || null,
-    envMapIntensity: 1.2,
+    envMapIntensity: 1.6,
   });
-  attachHueFlow(material, uniforms, 1.25);
+  attachHueFlow(material, uniforms, 0.95);
   return material;
 }
 
@@ -189,7 +189,7 @@ function buildShellMaterial(envMap) {
     clearcoat: 1,
     clearcoatRoughness: 0.05,
     envMap: envMap || null,
-    envMapIntensity: 0.8,
+    envMapIntensity: 1.0,
   });
 }
 

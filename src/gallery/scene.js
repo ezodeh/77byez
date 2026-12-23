@@ -73,6 +73,16 @@ export class GalleryApp {
     const hemi = new THREE.HemisphereLight(0x1a1a26, 0x000000, 0.35);
     this.scene.add(hemi);
 
+    // A dedicated hero key light aimed at the logo (the only punctual light in the scene —
+    // everything else relies on the hemisphere + environment map). Panels/floor are far
+    // enough from its cone and fall off fast enough (physically-correct inverse-square,
+    // three.js >=0.160 units) that it reads as a focused highlight on the centerpiece
+    // rather than a general scene light.
+    const keyLight = new THREE.SpotLight(0xfff4e0, 55, 16, Math.PI / 8.5, 0.55, 1.6);
+    keyLight.position.set(2.1, 4.6, 3.6);
+    keyLight.target.position.set(0, 1.5, 0);
+    this.scene.add(keyLight, keyLight.target);
+
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
 
@@ -102,7 +112,7 @@ export class GalleryApp {
 
     this.logo = new Logo(this.renderer, this.logoAsset);
     this.scene.add(this.logo.group);
-    this.logo.ready.then(() => this.logo.setEnvMap(this.envMap));
+    this.logo.ready.then(() => this._bakeLogoEnvironment());
 
     const panels = buildPanels(data.works);
     this.panels = panels;
@@ -129,6 +139,34 @@ export class GalleryApp {
         onLockError: () => this._onDesktopLockFailed(),
       });
       this.immersiveControls.pause();
+    }
+  }
+
+  // Replaces the logo's generic RoomEnvironment reflection with one baked from the actual
+  // gallery (panels, reflective floor, sky) as seen from the origin — where the centerpiece
+  // sits — so its glass/chrome shows the real surrounding space instead of an empty studio.
+  // One-time bake, not a live probe: a PMREM convolution is too heavy to repeat every frame,
+  // and nothing it would capture (panel layout, floor, sky) moves after populate() builds it.
+  // The logo itself is hidden for the capture so it doesn't reflect its own unlit backside.
+  _bakeLogoEnvironment() {
+    if (!this.logo?.mesh) return;
+    const { mesh, shellMesh } = this.logo;
+    const meshVisible = mesh.visible;
+    const shellVisible = shellMesh ? shellMesh.visible : false;
+    mesh.visible = false;
+    if (shellMesh) shellMesh.visible = false;
+
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.galleryEnvMap = pmrem.fromScene(this.scene, 0.035).texture;
+      pmrem.dispose();
+      this.logo.setEnvMap(this.galleryEnvMap);
+    } catch (err) {
+      console.warn('[scene] gallery env bake failed, falling back to room environment:', err);
+      this.logo.setEnvMap(this.envMap);
+    } finally {
+      mesh.visible = meshVisible;
+      if (shellMesh) shellMesh.visible = shellVisible;
     }
   }
 
