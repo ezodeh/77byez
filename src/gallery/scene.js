@@ -91,6 +91,27 @@ export class GalleryApp {
     this.scene.add(keyLight);
     this.keyLight = keyLight;
 
+    // Plain bright, unlit cards with no light-emitting behavior of their own — placed high
+    // enough to stay outside the preview camera's normal framing (verified by render, not
+    // just by the angle math). Their only job is to exist as something bright and
+    // rectangular for the logo's baked environment map to reflect: a real RectAreaLight
+    // illuminates a surface directly, but what actually produces the long, continuous
+    // streak highlight a studio product photo gets is the surface *reflecting the visible
+    // shape of the softbox itself* — that needs a reflected object, not just a light.
+    const reflectionCards = [
+      { pos: [5, 24, -4], size: [10, 5], color: 0xfff6ea },
+      { pos: [-12, 20, 6], size: [9, 4.5], color: 0xeaf2ff },
+    ];
+    reflectionCards.forEach(({ pos, size, color }) => {
+      const card = new THREE.Mesh(
+        new THREE.PlaneGeometry(size[0], size[1]),
+        new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false }),
+      );
+      card.position.set(...pos);
+      card.lookAt(0, 1.5, 0);
+      this.scene.add(card);
+    });
+
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
 
