@@ -2,6 +2,7 @@ import { state, saveFile } from '../state.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { showToast } from '../toast.js';
 import { escapeHtml } from '../../ui/format.js';
+import { openLayoutEditor } from '../layoutEditor.js';
 
 function slugify(text) {
   return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `group-${Date.now()}`;
@@ -115,6 +116,14 @@ export function renderPanelsScreen(container) {
   container.innerHTML = `
     <div class="admin-header"><h1>Panels &amp; Layout</h1></div>
     <div class="admin-card">
+      <div class="admin-toolbar"><h3 style="margin:0;">Gallery layout</h3><span class="admin-nav-spacer"></span><button class="admin-btn admin-btn-primary" id="open-layout-editor-btn">Open bird's-eye editor</button></div>
+      <p style="color:var(--ink-faint);font-size:.82rem;">
+        Panels auto-arrange in rings around the center logo. Open the bird's-eye view to drag
+        any panel to a custom spot and rotate it — only the ones you move are pinned there;
+        everything else stays on the automatic layout.
+      </p>
+    </div>
+    <div class="admin-card">
       <div class="admin-toolbar"><h3 style="margin:0;">Groups (wide panels)</h3><span class="admin-nav-spacer"></span><button class="admin-btn admin-btn-primary" id="add-group-btn">+ New group</button></div>
       <table class="admin-table">
         <thead><tr><th>Title</th><th>Domain</th><th>Order</th><th>Members</th><th>Actions</th></tr></thead>
@@ -139,9 +148,9 @@ export function renderPanelsScreen(container) {
       <h3>Adjacency pairs</h3>
       ${adjacencySections()}
     </div>
-    <p style="color:var(--ink-faint);font-size:.82rem;">Auto-layout places panels into domain clusters automatically — a manual position map isn't needed.</p>
   `;
 
+  container.querySelector('#open-layout-editor-btn').addEventListener('click', () => openLayoutEditor());
   container.querySelector('#add-group-btn').addEventListener('click', () => openGroupForm(container, null));
   container.querySelectorAll('[data-edit-group]').forEach((btn) => btn.addEventListener('click', () => openGroupForm(container, state.works.groups[btn.dataset.editGroup])));
   container.querySelectorAll('[data-del-group]').forEach((btn) => btn.addEventListener('click', () => deleteGroup(container, btn.dataset.delGroup)));

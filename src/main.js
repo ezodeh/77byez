@@ -117,7 +117,7 @@ function hasWebGL() {
 function showNoWebglFallback(viewport) {
   viewport.innerHTML = `
     <div class="no-webgl-fallback">
-      <div class="brand-mark spectral-text" style="font-size:3rem;">77</div>
+      <img class="brand-mark" src="/logo/logo-mark.png" alt="77" style="height:80px;" />
       <p style="max-width:420px;color:var(--ink-dim);" data-i18n="gallery.noWebgl"></p>
       <a href="/works" class="btn btn-primary" data-i18n="common.viewProject"></a>
     </div>

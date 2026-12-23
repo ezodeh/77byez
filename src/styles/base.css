@@ -94,6 +94,11 @@
   --spectral: linear-gradient(90deg,
     var(--c-cyan), var(--c-green), var(--c-yellow),
     var(--c-orange), var(--c-magenta), var(--c-violet));
+  /* The full 6-stop --spectral rainbow reads as intentional at the scale of the 3D logo
+     or a full domain-color system, but crammed into a 1-2px accent line or an 8px dot it
+     just reads as a rainbow sticker. This bookends the same spectrum with only its two
+     cool ends for small, thin decorative accents — still recognizably "spectral", far calmer. */
+  --accent-duo: linear-gradient(90deg, var(--c-cyan), var(--c-violet));
 
   --font-en: 'ThmanyahSerif', 'PlexLatin', -apple-system, 'Segoe UI', sans-serif;
   --font-ar: 'ThmanyahSerif', 'PlexArabic', 'PlexLatin', -apple-system, 'Segoe UI', sans-serif;
@@ -168,38 +173,46 @@ button { font-family: inherit; }
 
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
 }
 
 .spectral-text {
-  background: var(--spectral);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 
 .hairline {
   position: relative;
 }
+/* A soft light beam — brightest at center, fading to nothing at both ends, with an actual
+   glow (box-shadow) around it — rather than a flat printed gradient line. Same light
+   language as the popup's glow and the "Enter Gallery" button (see .gallery-enter-btn in
+   gallery.css), not the brand's spectral rainbow — this is meant to read as glass catching
+   light, not as another color accent. */
 .hairline::after {
   content: '';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 1px;
-  background: var(--spectral);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95) 50%, transparent);
+  box-shadow: 0 0 10px 2px rgba(170,205,255,0.65), 0 0 3px rgba(255,255,255,0.9);
   opacity: 0;
-  transform: scaleX(0.6);
-  transition: opacity .4s var(--ease), transform .4s var(--ease);
+  transform: scaleX(0.4);
+  transition: opacity .45s var(--ease), transform .55s var(--ease);
 }
 .hairline:hover::after,
 .hairline:focus-visible::after {
-  opacity: .9;
+  opacity: 1;
   transform: scaleX(1);
 }
 
+/* Buttons/chips share the hero "Enter Gallery" button's liquid-glass language: heavy
+   frosted blur, a bright inset rim standing in for a curved glass edge, and a hover/active
+   scale "morph" instead of a flat color swap — one consistent glass surface sitewide. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -207,26 +220,38 @@ button { font-family: inherit; }
   gap: .5em;
   padding: .85em 1.6em;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255,255,255,0.03);
+  border: 0;
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
   color: var(--ink);
   font-size: .95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color .3s var(--ease), background .3s var(--ease), transform .2s var(--ease);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.2);
+  transition: transform .4s var(--ease), background .35s var(--ease), box-shadow .35s var(--ease);
 }
 .btn:hover {
-  border-color: rgba(255,255,255,0.28);
-  background: rgba(255,255,255,0.07);
-  transform: translateY(-1px);
+  transform: scale(1.04);
+  background: rgba(255,255,255,0.09);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2), inset 0 1px 0 rgba(255,255,255,0.28);
 }
+.btn:active { transform: scale(0.97); }
 .btn-primary {
-  background: var(--ink);
-  color: #0a0a0c;
-  border-color: var(--ink);
+  background: rgba(255,255,255,0.14);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.24),
+    inset 0 1px 0 rgba(255,255,255,0.35),
+    0 8px 26px -10px rgba(0,0,0,0.5);
 }
 .btn-primary:hover {
-  background: #fff;
+  background: rgba(255,255,255,0.2);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.3),
+    inset 0 1px 0 rgba(255,255,255,0.4),
+    0 12px 32px -8px rgba(0,0,0,0.55);
 }
 
 .chip {
@@ -234,19 +259,22 @@ button { font-family: inherit; }
   align-items: center;
   padding: .5em 1.1em;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255,255,255,0.02);
+  border: 0;
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
   font-size: .85rem;
   color: var(--ink-dim);
   cursor: pointer;
   white-space: nowrap;
-  transition: all .25s var(--ease);
+  transition: color .25s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease), transform .3s var(--ease);
 }
-.chip:hover { color: var(--ink); border-color: rgba(255,255,255,0.24); }
+.chip:hover { color: var(--ink); background: rgba(255,255,255,0.08); transform: scale(1.03); }
 .chip.active {
-  color: #0a0a0c;
-  background: var(--ink);
-  border-color: var(--ink);
+  color: var(--ink);
+  background: rgba(255,255,255,0.16);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.26), inset 0 1px 0 rgba(255,255,255,0.3);
 }
 
 .eyebrow {
@@ -269,35 +297,41 @@ button { font-family: inherit; }
 #page-loader {
   position: fixed; inset: 0;
   background: #08080a;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px;
   z-index: 9999;
   transition: opacity .6s var(--ease), visibility .6s;
 }
 #page-loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 #page-loader .loader-mark {
-  font-size: 2.4rem;
-  font-weight: 700;
-  letter-spacing: .04em;
+  height: 64px;
+  width: auto;
+  display: block;
 }
+/* Same frosted "morph glass" language as the rest of the site (see .glass in this file)
+   instead of the flat --spectral gradient sweep it used before. */
 #page-loader .loader-bar {
-  position: absolute;
-  bottom: 18vh;
-  width: min(240px, 60vw);
-  height: 2px;
-  background: rgba(255,255,255,0.1);
+  width: min(200px, 55vw);
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
   overflow: hidden;
-  border-radius: 2px;
 }
 #page-loader .loader-bar > span {
   display: block;
   height: 100%;
-  width: 30%;
-  background: var(--spectral);
+  width: 36%;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.55);
+  box-shadow: 0 0 12px 1px rgba(255,255,255,0.4);
   animation: loader-sweep 1.1s ease-in-out infinite;
 }
 @keyframes loader-sweep {
   0% { transform: translateX(-100%); }
-  100% { transform: translateX(430%); }
+  100% { transform: translateX(280%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

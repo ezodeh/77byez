@@ -73,7 +73,18 @@
     "formMessage": { "ar": "الرسالة", "en": "Message" },
     "formSubmit": { "ar": "إرسال", "en": "Send" },
     "formSuccess": { "ar": "شكرًا! تم إرسال رسالتك.", "en": "Thank you! Your message has been sent." },
-    "formError": { "ar": "حدث خطأ، حاول مرة أخرى لاحقًا.", "en": "Something went wrong, please try again later." }
+    "formError": { "ar": "حدث خطأ، حاول مرة أخرى لاحقًا.", "en": "Something went wrong, please try again later." },
+    "newsletter": {
+      "title": { "ar": "انضم لنشرتنا الإلكترونية", "en": "Join the newsletter" },
+      "description": {
+        "ar": "نشرة شهرية عن الفن والثقافة والموضة وقضايا يومية — ممكن تكون مثيرة للاهتمام.",
+        "en": "A monthly newsletter about art, culture, fashion, and everyday issues — might be worth your inbox."
+      },
+      "placeholder": { "ar": "بريدك الإلكتروني", "en": "Your email" },
+      "submitLabel": { "ar": "اشتراك", "en": "Subscribe" },
+      "successMessage": { "ar": "تم! رح توصلك أول نشرة قريبًا.", "en": "Done! You'll get the first issue soon." },
+      "errorMessage": { "ar": "صار خطأ، جربي مرة تانية.", "en": "Something went wrong, try again." }
+    }
   },
   "footer": {
     "rights": { "ar": "جميع الحقوق محفوظة", "en": "All rights reserved" }

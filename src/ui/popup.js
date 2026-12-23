@@ -2,6 +2,18 @@ import { pick, tr, applyTranslations, onLangChange } from './language.js';
 import { domainColor } from '../data/domainColors.js';
 import { prevNextPanelInDomain } from '../data/model.js';
 import { escapeHtml } from './format.js';
+import { embedIframeUrl } from '../data/embeds.js';
+
+const EMBED_LAYOUT_TYPES = new Set(['youtube', 'instagram', 'embed']);
+
+// The panel builder's freeform embeds (youtube/instagram/embed panelLayout items) only
+// ever show a static thumbnail on the 3D glass — this is where they actually become
+// playable, as real iframes in the popup's media carousel.
+function layoutEmbedSlides(work) {
+  return (work.panelLayout || [])
+    .filter((it) => EMBED_LAYOUT_TYPES.has(it.type))
+    .map((it) => ({ type: 'video', src: it.src, iframeSrc: embedIframeUrl(it) }));
+}
 
 const state = {
   root: null,
@@ -29,8 +41,11 @@ function resumeGalleryIfNeeded() {
 }
 
 function mediaHtml(work) {
-  const media = (work.media && work.media.length) ? work.media
-    : (work.cover && work.cover.src) ? [{ type: 'image', src: work.cover.src }] : [];
+  const media = [
+    ...layoutEmbedSlides(work),
+    ...((work.media && work.media.length) ? work.media
+      : (work.cover && work.cover.src) ? [{ type: 'image', src: work.cover.src }] : []),
+  ];
 
   if (!media.length) {
     const accent = domainColor(work.domain);
@@ -43,9 +58,9 @@ function mediaHtml(work) {
 
   const slides = media.map((m, i) => {
     if (m.type === 'video') {
-      const isEmbed = /youtube|vimeo/.test(m.src);
-      const body = isEmbed
-        ? `<iframe src="${toEmbedUrl(m.src)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+      const iframeSrc = m.iframeSrc || (/youtube|vimeo/.test(m.src) ? toEmbedUrl(m.src) : null);
+      const body = iframeSrc
+        ? `<iframe src="${iframeSrc}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
         : `<video src="${m.src}" controls playsinline></video>`;
       return `<div class="popup-slide" data-index="${i}">${body}</div>`;
     }

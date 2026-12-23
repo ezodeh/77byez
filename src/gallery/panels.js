@@ -1,16 +1,236 @@
 import * as THREE from 'three';
 import { pick } from '../ui/language.js';
-import { disposeObject3D } from './utils.js';
+import { disposeObject3D, buildImagePlane } from './utils.js';
+import { widthForPanel, heightForPanel } from '../data/layoutMath.js';
+import { wrapCanvasLines, refreshTextureOnFontReady } from '../data/canvasText.js';
+import { embedThumbUrl, embedHostLabel } from '../data/embeds.js';
 
 const PANEL_HEIGHT = 2.6;
 const PANEL_DEPTH = 0.12;
-const NARROW_WIDTH = 1.4;
 const MARGIN = 0.1;
+const CONTENT_MARGIN = 0.04;
+const TITLE_CONTENT_GAP = 0.05;
 
-export function widthForPanel(panel) {
-  if (panel.width !== 'wide') return NARROW_WIDTH;
-  const n = panel.works.length;
-  return THREE.MathUtils.clamp(2.6 + (n - 2) * 0.25, 2.6, 3.4);
+// A millimeters-scale gap in front of the glass reads as "printed on the same surface" —
+// the glass's own refraction/Fresnel sheen right at that boundary bleeds into anything
+// that close. A real, visually obvious gap (centimeters, not millimeters) is what actually
+// makes admin-placed content read as a separate thing floating just in front of the glass
+// rather than fused into it.
+const BACKING_FRONT_OFFSET = PANEL_DEPTH / 2 + 0.03;
+const CONTENT_FRONT_OFFSET = PANEL_DEPTH / 2 + 0.045;
+
+export { widthForPanel };
+
+// The work's own uploaded cover photo, if the admin has set one — falls back to the
+// title-only glass look when there isn't one yet (most works don't, at first).
+function panelCoverSrc(panel) {
+  return panel.works.find((w) => w.cover?.src)?.cover?.src || '';
+}
+
+// The admin's freeform photo/video arrangement from the panel builder, if any — takes
+// priority over the plain single-cover layout.
+function panelLayoutItems(panel) {
+  return panel.works.find((w) => w.panelLayout?.length)?.panelLayout || [];
+}
+
+function buildVideoPlane(src, w, h) {
+  const video = document.createElement('video');
+  video.src = src;
+  video.crossOrigin = 'anonymous';
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  // Some browsers throttle decoding (or refuse to keep sampling frames into a WebGL
+  // texture at all) for a <video> that was never attached to the document — kept out
+  // of the visible layout via off-screen positioning rather than display:none, since
+  // some engines pause decode entirely for display:none media.
+  video.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(video);
+  const tex = new THREE.VideoTexture(video);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Not `transparent: true` — a video frame has no alpha channel, so marking it
+  // transparent only put it in the same blended/sorted render queue as the glass panel
+  // body behind it, letting that glass tint bleed through instead of showing a solid frame.
+  // depthWrite stays default (true) for the same reason as buildImagePlane: an opaque
+  // plane that doesn't write depth leaves nothing for the glass body's later transparent
+  // pass to test against, so it paints over the video instead of being occluded by it.
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  mesh.userData.videoEl = video;
+  return mesh;
+}
+
+// A freeform caption placed directly on the panel's glass, admin-typed in the panel
+// builder — white with a dark shadow (not the panel title's solid dark-on-glass look)
+// since this can land on top of an arbitrary photo/video, not just the empty glass.
+function buildTextItemTexture(text, pxW, pxH, item = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = pxW; canvas.height = pxH;
+  const ctx = canvas.getContext('2d');
+  const draw = () => {
+    ctx.clearRect(0, 0, pxW, pxH);
+    ctx.textBaseline = 'middle';
+    const weight = item.weight || 700;
+    const fontSize = Math.round(pxH * 0.2);
+    ctx.font = `${weight} ${fontSize}px ThmanyahSerif, PlexArabic, PlexLatin, sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+    ctx.shadowBlur = pxH * 0.05;
+    ctx.shadowOffsetY = pxH * 0.015;
+
+    const align = item.align || 'center';
+    const pad = pxW * 0.06;
+    const maxWidth = pxW * 0.88;
+    const lines = wrapCanvasLines(ctx, text || '', maxWidth).slice(0, 8);
+    const lineHeight = fontSize * 1.25;
+    const startY = pxH / 2 - ((lines.length - 1) * lineHeight) / 2;
+
+    let x = pxW / 2;
+    ctx.textAlign = 'center';
+    if (align === 'left') { ctx.textAlign = 'left'; x = pad; }
+    else if (align === 'right') { ctx.textAlign = 'right'; x = pxW - pad; }
+    lines.forEach((line, i) => ctx.fillText(line, x, startY + i * lineHeight));
+  };
+  draw();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  refreshTextureOnFontReady(tex, draw);
+  return tex;
+}
+
+function buildTextItemPlane(item, w, h) {
+  const pxW = 512, pxH = Math.max(64, Math.round(pxW * (h / w)));
+  const mat = new THREE.MeshBasicMaterial({ map: buildTextItemTexture(item.text, pxW, pxH, item), transparent: true, depthWrite: false });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+}
+
+let cachedPlayIconTexture = null;
+function playIconTexture() {
+  if (cachedPlayIconTexture) return cachedPlayIconTexture;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(10,10,12,0.6)';
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  const r = size * 0.2;
+  ctx.beginPath();
+  ctx.moveTo(size / 2 - r * 0.45, size / 2 - r * 0.85);
+  ctx.lineTo(size / 2 - r * 0.45, size / 2 + r * 0.85);
+  ctx.lineTo(size / 2 + r * 0.95, size / 2);
+  ctx.closePath();
+  ctx.fill();
+  cachedPlayIconTexture = new THREE.CanvasTexture(canvas);
+  return cachedPlayIconTexture;
+}
+
+// An embed (YouTube, Instagram, …) can't be rendered as a WebGL texture (a live iframe
+// can't be sampled into one) — this shows a thumbnail with a play badge instead. Full
+// playback happens in the popup's real iframe embed when the visitor opens the work.
+function buildThumbBadgePlane(thumbUrl, w, h) {
+  const group = new THREE.Group();
+  group.add(buildImagePlane(thumbUrl, w, h));
+
+  const iconSize = Math.min(w, h) * 0.34;
+  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false });
+  const icon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
+  icon.position.z = 0.002;
+  group.add(icon);
+  return group;
+}
+
+let cachedEmbedTileTexture = null;
+// A generic tile for embeds with no reliable thumbnail source (anything that isn't
+// YouTube or Instagram) — just the source domain, so it still reads as "a real link to
+// somewhere", not a broken image.
+function embedTileTexture(hostLabel) {
+  const key = hostLabel || 'embed';
+  if (cachedEmbedTileTexture?.key === key) return cachedEmbedTileTexture.tex;
+  const pxW = 512, pxH = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = pxW; canvas.height = pxH;
+  const ctx = canvas.getContext('2d');
+  const draw = () => {
+    ctx.fillStyle = '#17171c';
+    ctx.fillRect(0, 0, pxW, pxH);
+    ctx.fillStyle = '#d8d8de';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(pxW * 0.09)}px ThmanyahSerif, PlexArabic, PlexLatin, sans-serif`;
+    ctx.fillText(key, pxW / 2, pxH / 2);
+  };
+  draw();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  refreshTextureOnFontReady(tex, draw);
+  cachedEmbedTileTexture = { key, tex };
+  return tex;
+}
+
+function buildEmbedPlane(item, w, h) {
+  const group = new THREE.Group();
+  // Opaque tile — depthWrite stays default (true), same reasoning as buildImagePlane.
+  const mat = new THREE.MeshBasicMaterial({ map: embedTileTexture(embedHostLabel(item.src)) });
+  group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
+
+  const iconSize = Math.min(w, h) * 0.34;
+  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false });
+  const icon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
+  icon.position.z = 0.002;
+  group.add(icon);
+  return group;
+}
+
+// The admin builder's canvas uses screen conventions (origin top-left, y downward,
+// x/y = top-left corner as a 0-1 fraction of the canvas) — flipped here to Three.js's
+// center-origin, y-up space. `side` mirrors position/rotation for the back-facing copy.
+function buildFreeformLayer(panel, canvasW, canvasH, canvasBottomY, side) {
+  const group = new THREE.Group();
+  const videoEls = [];
+  panelLayoutItems(panel).forEach((item) => {
+    const w = Math.max(0.05, item.w) * canvasW;
+    const h = Math.max(0.05, item.h) * canvasH;
+    const centerXFrac = item.x + item.w / 2;
+    const centerYFracFromTop = item.y + item.h / 2;
+    const x = (centerXFrac - 0.5) * canvasW;
+    const y = canvasBottomY + (1 - centerYFracFromTop) * canvasH;
+    const rotRad = THREE.MathUtils.degToRad(item.rot || 0);
+    const z = side === 'front' ? CONTENT_FRONT_OFFSET : -CONTENT_FRONT_OFFSET;
+    const rotZ = side === 'front' ? -rotRad : rotRad;
+    // A caption is meant to sit as an overlay (on the glass, or on top of a photo it
+    // shares the canvas with) — everything else is opaque rectangular content, and gets
+    // its own backing sized and positioned to exactly match it, not the whole content
+    // area, so it doesn't show as a block bigger than the item itself.
+    if (item.type !== 'text') {
+      const backing = buildContentBacking(w, h);
+      backing.position.set(x, y, side === 'front' ? BACKING_FRONT_OFFSET : -BACKING_FRONT_OFFSET);
+      if (side === 'back') backing.rotation.y = Math.PI;
+      backing.rotation.z = rotZ;
+      group.add(backing);
+    }
+    let mesh;
+    if (item.type === 'video') mesh = buildVideoPlane(item.src, w, h);
+    else if (item.type === 'youtube') mesh = buildThumbBadgePlane(embedThumbUrl(item), w, h);
+    // Instagram's hotlinkable-thumbnail convention isn't reliable enough to build a 3D
+    // texture on — it gets blocked for third-party sites — so it gets the same generic
+    // tile as any other embed here; the real image still plays for visitors, since the
+    // popup uses Instagram's own sanctioned /embed/ iframe endpoint instead of hotlinking.
+    else if (item.type === 'embed' || item.type === 'instagram') mesh = buildEmbedPlane(item, w, h);
+    else if (item.type === 'text') mesh = buildTextItemPlane(item, w, h);
+    else mesh = buildImagePlane(item.src, w, h);
+    mesh.position.set(x, y, z);
+    if (side === 'back') mesh.rotation.y = Math.PI;
+    mesh.rotation.z = rotZ;
+    group.add(mesh);
+    if (mesh.userData.videoEl) videoEls.push({ el: mesh.userData.videoEl, mesh });
+  });
+  return { group, videoEls };
 }
 
 let cachedEdgeTexture = null;
@@ -77,83 +297,157 @@ function buildLightPool(radius) {
 
 // The work's title, printed directly on the glass in black — no plaque, no domain/year,
 // just the name, legible against the glowing frosted body behind it.
-function buildTitleTexture(text, pxW, pxH) {
+function buildTitleTexture(text, pxW, pxH, fontScale = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = pxW; canvas.height = pxH;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, pxW, pxH);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#0c0c0e';
+  const draw = () => {
+    ctx.clearRect(0, 0, pxW, pxH);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0c0c0e';
 
-  const maxTextWidth = pxW * 0.86;
-  let fontSize = Math.round(pxW * 0.1);
-  ctx.font = `600 ${fontSize}px PlexLatin, PlexArabic, sans-serif`;
-  while (ctx.measureText(text).width > maxTextWidth && fontSize > pxW * 0.045) {
-    fontSize -= 2;
-    ctx.font = `600 ${fontSize}px PlexLatin, PlexArabic, sans-serif`;
-  }
-  ctx.fillText(text, pxW / 2, pxH / 2);
+    const maxTextWidth = pxW * 0.86;
+    let fontSize = Math.round(pxW * 0.1 * fontScale);
+    ctx.font = `700 ${fontSize}px ThmanyahSerif, PlexArabic, PlexLatin, sans-serif`;
+    while (ctx.measureText(text).width > maxTextWidth && fontSize > pxW * 0.045 * fontScale) {
+      fontSize -= 2;
+      ctx.font = `700 ${fontSize}px ThmanyahSerif, PlexArabic, PlexLatin, sans-serif`;
+    }
+    ctx.fillText(text, pxW / 2, pxH / 2);
+  };
+  draw();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  refreshTextureOnFontReady(tex, draw);
   return tex;
 }
 
-function buildTitlePlane(panel, w, h) {
-  const tex = buildTitleTexture(pick(panel.title), 1024, Math.max(160, Math.round(1024 * (h / w))));
+// A thin opaque backing sits between the transmissive glass and any admin-placed content
+// (photos/videos/text). Opaque, and depthWrite stays default (true) for the same reason
+// as buildImagePlane — this is what actually stops the glass body from painting over the
+// content in its own later transparent pass, not just a visual buffer against its glow.
+function buildContentBacking(w, h) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x111114 });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+}
+
+function buildTitlePlane(panel, w, h, fontScale = 1) {
+  const tex = buildTitleTexture(pick(panel.title), 1024, Math.max(160, Math.round(1024 * (h / w))), fontScale);
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 
 export function buildPanel(panel) {
   const width = widthForPanel(panel);
+  const height = heightForPanel(panel, PANEL_HEIGHT);
   const group = new THREE.Group();
   group.name = `panel-${panel.id}`;
 
+  const layoutItems = panelLayoutItems(panel);
+  const coverSrc = panelCoverSrc(panel);
+  const hasArt = layoutItems.length > 0 || !!coverSrc;
+
   // Glass reaches the floor — no leg posts, no gap underneath.
-  const bodyGeo = new THREE.BoxGeometry(width, PANEL_HEIGHT, PANEL_DEPTH);
+  const bodyGeo = new THREE.BoxGeometry(width, height, PANEL_DEPTH);
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: 0xeef2f6,
-    transmission: 0.6,
+    // Transmission lets you see through the ENTIRE box thickness, not just to its own
+    // outer surface — with content mirrored on both the front and back faces, that meant
+    // the back side's content ghosted faintly through onto the front view, doubled and
+    // reversed, no matter how far in front of the glass the content itself sat. A bare
+    // panel wants that see-through glow for its own sake, but once there's real art on
+    // it, the box needs to actually stop being transparent, not just dimmer.
+    transmission: hasArt ? 0.08 : 0.6,
     roughness: 0.55,
     thickness: 0.1,
     ior: 1.45,
     emissive: 0xfffaf3,
-    emissiveIntensity: 1.2,
+    // Same reasoning: the same brightness right behind an admin's photo/video competes
+    // with it — the bloom and tone-mapping pipeline (see effects.js) washes out the art
+    // sitting in front, reading as faded even though its own material is fully opaque.
+    emissiveIntensity: hasArt ? 0.45 : 1.2,
     emissiveMap: edgeGlowTexture(),
     transparent: true,
     opacity: 0.92,
   });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
-  body.position.y = PANEL_HEIGHT / 2;
+  body.position.y = height / 2;
   group.add(body);
 
   group.add(buildLightPool(Math.max(1.0, width * 0.5)));
-
-  const titleH = Math.min(0.6, PANEL_HEIGHT * 0.22);
   const titleW = width - MARGIN * 2;
-  const titleY = PANEL_HEIGHT * 0.5;
+  // Per-work admin override (panel builder) to hide the title entirely or scale its
+  // auto-fit font size — only meaningful for a single-work panel, same as the glass
+  // width/height overrides, since a grouped panel's title belongs to the whole group.
+  const titleSource = panel.works?.length === 1 ? panel.works[0] : null;
+  const titleHidden = titleSource?.titleHidden === true;
+  const titleFontScale = titleSource?.titleFontScale > 0 ? titleSource.titleFontScale : 1;
+  // The title always sits as a bold header band pinned near the top of the glass —
+  // with any art (a builder layout or a plain cover), that art fills the region below
+  // it; with nothing yet (most works, until the admin adds some), the title alone sits
+  // at the top with the rest of the glass left as plain glowing glass.
+  const titleH = titleHidden ? 0 : (hasArt ? Math.min(0.4, height * 0.15) : Math.min(0.6, height * 0.22));
+  const titleMarginTop = 0.18;
+  const titleY = height - titleMarginTop - titleH / 2;
 
-  const current = {
-    front: buildTitlePlane(panel, titleW, titleH),
-    back: buildTitlePlane(panel, titleW, titleH),
-  };
-  current.front.position.set(0, titleY, PANEL_DEPTH / 2 + 0.004);
-  current.back.rotation.y = Math.PI;
-  current.back.position.set(0, titleY, -(PANEL_DEPTH / 2 + 0.004));
-  group.add(current.front, current.back);
+  const current = { front: null, back: null };
+  if (!titleHidden) {
+    current.front = buildTitlePlane(panel, titleW, titleH, titleFontScale);
+    current.back = buildTitlePlane(panel, titleW, titleH, titleFontScale);
+    current.front.position.set(0, titleY, PANEL_DEPTH / 2 + 0.004);
+    current.back.rotation.y = Math.PI;
+    current.back.position.set(0, titleY, -(PANEL_DEPTH / 2 + 0.004));
+    group.add(current.front, current.back);
+  }
+
+  let videoEls = [];
+  const contentTopY = titleHidden ? height - titleMarginTop : height - titleMarginTop - titleH - TITLE_CONTENT_GAP;
+  const contentBottomMargin = 0.1;
+  if (layoutItems.length) {
+    // The builder's canvas covers the glass below the title band, closer to it and
+    // wider than the title's own margin — the canvas is meant to fill as much of the
+    // glass as it reasonably can. Each item gets its own backing sized to itself (inside
+    // buildFreeformLayer), not one big backing behind the whole canvas — most items
+    // don't fill the entire area.
+    const canvasBottomY = contentBottomMargin;
+    const canvasH = contentTopY - contentBottomMargin;
+    const canvasW = width - CONTENT_MARGIN * 2;
+    const front = buildFreeformLayer(panel, canvasW, canvasH, canvasBottomY, 'front');
+    const back = buildFreeformLayer(panel, canvasW, canvasH, canvasBottomY, 'back');
+    group.add(front.group, back.group);
+    videoEls = front.videoEls;
+  } else if (coverSrc) {
+    const imgH = Math.min(height * 0.62, contentTopY - contentBottomMargin);
+    const imgW = width - CONTENT_MARGIN * 2;
+    const imgY = contentTopY - imgH / 2;
+    const backingFront = buildContentBacking(imgW, imgH);
+    const backingBack = buildContentBacking(imgW, imgH);
+    backingFront.position.set(0, imgY, BACKING_FRONT_OFFSET);
+    backingBack.rotation.y = Math.PI;
+    backingBack.position.set(0, imgY, -BACKING_FRONT_OFFSET);
+    group.add(backingFront, backingBack);
+    const imgFront = buildImagePlane(coverSrc, imgW, imgH);
+    const imgBack = buildImagePlane(coverSrc, imgW, imgH);
+    imgFront.position.set(0, imgY, CONTENT_FRONT_OFFSET);
+    imgBack.rotation.y = Math.PI;
+    imgBack.position.set(0, imgY, -CONTENT_FRONT_OFFSET);
+    group.add(imgFront, imgBack);
+  }
 
   group.userData.panel = panel;
   group.userData.width = width;
+  group.userData.videoEls = videoEls;
   group.userData.refreshArt = () => {
+    if (titleHidden) return; // nothing built for the title in this case, nothing to refresh
     group.remove(current.front, current.back);
     disposeObject3D(current.front);
     disposeObject3D(current.back);
-    current.front = buildTitlePlane(panel, titleW, titleH);
+    current.front = buildTitlePlane(panel, titleW, titleH, titleFontScale);
     current.front.position.set(0, titleY, PANEL_DEPTH / 2 + 0.004);
-    current.back = buildTitlePlane(panel, titleW, titleH);
+    current.back = buildTitlePlane(panel, titleW, titleH, titleFontScale);
     current.back.rotation.y = Math.PI;
     current.back.position.set(0, titleY, -(PANEL_DEPTH / 2 + 0.004));
     group.add(current.front, current.back);

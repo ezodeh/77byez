@@ -38,12 +38,20 @@ function socialRowHtml(social, i) {
 }
 
 function partnerRowHtml(p) {
+  const isIndividual = p.type === 'individual';
   return `
     <tr data-partner="${p.id}">
       <td><input class="admin-input" data-p-order type="number" value="${p.order || 0}" style="width:70px;" /></td>
+      <td>
+        <select class="admin-input" data-p-type>
+          <option value="org" ${!isIndividual ? 'selected' : ''}>Organization</option>
+          <option value="individual" ${isIndividual ? 'selected' : ''}>Individual</option>
+        </select>
+      </td>
       <td><input class="admin-input" data-p-ar value="${escapeHtml(p.name.ar)}" /></td>
       <td><input class="admin-input" data-p-en value="${escapeHtml(p.name.en)}" /></td>
       <td><input class="admin-input" data-p-logo value="${escapeHtml(p.logo || '')}" placeholder="/media/…" /></td>
+      <td><input class="admin-input" data-p-link value="${escapeHtml(p.link || '')}" placeholder="Individual's social/profile URL" /></td>
       <td><button class="admin-btn admin-btn-sm admin-btn-danger" data-remove-partner="${p.id}">Delete</button></td>
     </tr>
   `;
@@ -98,7 +106,7 @@ export function renderPagesScreen(container) {
     <div class="admin-card" style="overflow-x:auto;">
       <div class="admin-toolbar"><h3 style="margin:0;">Partners</h3><span class="admin-nav-spacer"></span><button class="admin-btn admin-btn-primary" id="add-partner-btn">+ Add partner</button></div>
       <table class="admin-table">
-        <thead><tr><th>Order</th><th>Name (AR)</th><th>Name (EN)</th><th>Logo path</th><th></th></tr></thead>
+        <thead><tr><th>Order</th><th>Type</th><th>Name (AR)</th><th>Name (EN)</th><th>Logo path</th><th>Link (individuals)</th><th></th></tr></thead>
         <tbody id="partners-body">${partners.map(partnerRowHtml).join('')}</tbody>
       </table>
       <div style="margin-top:12px;"><button class="admin-btn admin-btn-primary" id="save-partners-btn">Save partners</button></div>
@@ -161,8 +169,10 @@ export function renderPagesScreen(container) {
       const p = partners.find((x) => x.id === row.dataset.partner);
       if (!p) return;
       p.order = Number(row.querySelector('[data-p-order]').value) || 0;
+      p.type = row.querySelector('[data-p-type]').value;
       p.name = { ar: row.querySelector('[data-p-ar]').value, en: row.querySelector('[data-p-en]').value };
       p.logo = row.querySelector('[data-p-logo]').value.trim();
+      p.link = row.querySelector('[data-p-link]').value.trim();
     });
     await save('partners', container, true);
   });

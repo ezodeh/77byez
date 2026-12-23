@@ -17,10 +17,14 @@ const EYE_HEIGHT = 1.6;
 
 // Fullscreen is a nice-to-have for immersive mode, never load-bearing — a rejected
 // promise (permissions policy, no user-gesture in some embedding context, etc.) should
-// never surface as an unhandled rejection or block the pointer-lock flow.
+// never surface as an unhandled rejection or block the pointer-lock flow. Returns a
+// promise that always resolves (never rejects) once the attempt has settled either way,
+// so callers can wait for it instead of firing a second browser permission request
+// (pointer lock) while this one is still transitioning — requesting both at once races,
+// and losing that race is what made the first click "only" go fullscreen.
 function requestFullscreenSafely(el) {
   const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
-  p?.catch?.(() => {});
+  return p ? p.catch(() => {}) : Promise.resolve();
 }
 function exitFullscreenSafely() {
   if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
@@ -102,9 +106,10 @@ export class GalleryApp {
 
     const panels = buildPanels(data.works);
     this.panels = panels;
-    const { root, lecterns } = buildLayout(panels, data.works.domains);
+    const { root, lecterns, panelMeshes } = buildLayout(panels, data.works.domains);
     this.layoutRoot = root;
     this.lecterns = lecterns;
+    this.videoPanels = panelMeshes.filter((p) => p.userData.videoEls?.length);
     this.scene.add(root);
 
     const activateCb = (panel, target) => this.onActivate && this.onActivate(panel, target);
@@ -131,9 +136,9 @@ export class GalleryApp {
     if (!this.immersiveControls && !this.mobileControls) return;
     if (this.mode === 'immersive') return; // already active, or a lock request is in flight
     this.container.classList.add('is-immersive');
-    requestFullscreenSafely(this.container);
 
     if (this.isTouch) {
+      requestFullscreenSafely(this.container);
       this.mode = 'immersive';
       this.mobileControls.syncLookFromCamera();
       this.mobileControls.setEnabled(true);
@@ -144,8 +149,15 @@ export class GalleryApp {
       // "ESC then can't get back in without a refresh": if a re-lock attempt was silently
       // refused (browsers cool down right after an ESC-driven exit), mode was already
       // 'immersive' and the Enter-Gallery button stayed hidden with nothing listening.
+      //
+      // Requesting pointer lock only after the fullscreen promise settles (rather than
+      // firing both in the same click) matters: some browsers reject a pointer-lock
+      // request made while a fullscreen transition is still in flight, since entering
+      // fullscreen itself changes/recreates the element's rendering context. Firing them
+      // together meant the very first click often got fullscreen but not the lock —
+      // reading as "click again to actually enter."
       this.immersiveControls.resume();
-      this.immersiveControls.lock();
+      requestFullscreenSafely(this.container).then(() => this.immersiveControls.lock());
     }
   }
 
@@ -234,7 +246,25 @@ export class GalleryApp {
       this.previewControls.update(dt);
     }
 
+    this._updateVideoProximity();
     this.composer.render();
+  }
+
+  // Videos on panels play once you're close enough to actually watch them, and pause
+  // when you walk away — no point decoding 65 panels' worth of video at once. The two
+  // thresholds (rather than one) avoid rapid play/pause flicker right at the boundary.
+  _updateVideoProximity() {
+    if (!this.videoPanels?.length) return;
+    const playDist = 7, pauseDist = 9;
+    const tmp = this._videoProxVec || (this._videoProxVec = new THREE.Vector3());
+    this.videoPanels.forEach((panelMesh) => {
+      panelMesh.userData.videoEls.forEach(({ el, mesh }) => {
+        mesh.getWorldPosition(tmp);
+        const dist = tmp.distanceTo(this.camera.position);
+        if (dist < playDist && el.paused) el.play().catch(() => {});
+        else if (dist > pauseDist && !el.paused) el.pause();
+      });
+    });
   }
 
   dispose() {
@@ -245,6 +275,12 @@ export class GalleryApp {
     this.previewControls.dispose();
     this.immersiveControls?.dispose();
     this.mobileControls?.dispose();
+    this.videoPanels?.forEach((p) => p.userData.videoEls.forEach(({ el }) => {
+      el.pause();
+      el.removeAttribute('src');
+      el.load();
+      el.remove();
+    }));
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

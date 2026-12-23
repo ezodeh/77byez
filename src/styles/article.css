@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, #101014), #08080a 85%);
+  background: var(--glass-bg);
 }
 .article-hero--placeholder span {
   font-size: clamp(1.6rem, 4vw, 2.6rem);

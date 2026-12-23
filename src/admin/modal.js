@@ -1,7 +1,7 @@
-export function openModal(contentHtml, { onMount } = {}) {
+export function openModal(contentHtml, { onMount, wide = false } = {}) {
   const backdrop = document.createElement('div');
   backdrop.className = 'admin-modal-backdrop';
-  backdrop.innerHTML = `<div class="admin-modal">${contentHtml}</div>`;
+  backdrop.innerHTML = `<div class="admin-modal${wide ? ' admin-modal--wide' : ''}">${contentHtml}</div>`;
   document.body.appendChild(backdrop);
   const close = () => backdrop.remove();
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });

@@ -1,5 +1,5 @@
 import { state, saveFile } from '../state.js';
-import { showToast } from '../toast.js';
+import { showToast, showProgressToast } from '../toast.js';
 import { api } from '../api.js';
 import { escapeHtml } from '../../ui/format.js';
 
@@ -88,12 +88,15 @@ export function renderAppearanceScreen(container) {
   dropzone.addEventListener('click', () => fileInput.click());
   const doUpload = async (file) => {
     if (!file) return;
+    const progress = showProgressToast(`Uploading ${file.name}…`);
     try {
-      const result = await api.upload('_logo', file);
+      const result = await api.upload('_logo', file, (frac) => progress.update(frac, `Uploading ${file.name}… ${Math.round(frac * 100)}%`));
+      progress.done();
       container.querySelector('#logo-url').value = result.path;
       container.querySelector('#logo-type').value = 'svg';
       showToast('Logo uploaded — click Save to apply');
     } catch (err) {
+      progress.done();
       showToast(`Upload failed: ${err.message}`, { error: true });
     }
   };

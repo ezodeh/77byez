@@ -11,7 +11,7 @@ export function renderHeader(mount, { site, page = 'home' } = {}) {
     <header class="site-header glass" id="site-header">
       <div class="site-header__inner">
         <a href="/" class="site-header__brand" aria-label="${pick(site.brand.fullTitle)}">
-          <span class="brand-mark spectral-text">77</span>
+          <img class="brand-mark" src="/logo/logo-mark.png" alt="77" />
           <span class="brand-name">
             <strong data-brand-name>${pick(site.brand.name)}</strong>
             <small data-brand-tagline>${pick(site.brand.tagline)}</small>

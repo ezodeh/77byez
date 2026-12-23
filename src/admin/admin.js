@@ -13,8 +13,8 @@ import { renderBackupScreen } from './screens/backup.js';
 const SCREENS = {
   dashboard: { label: 'Dashboard', render: renderDashboard },
   works: { label: 'Works', render: renderWorksScreen },
-  media: { label: 'Media', render: renderMediaScreen },
-  panels: { label: 'Panels & Layout', render: renderPanelsScreen },
+  media: { label: 'Media & Panels', render: renderMediaScreen },
+  panels: { label: 'Gallery Layout', render: renderPanelsScreen },
   articles: { label: 'Articles', render: renderArticlesScreen },
   pages: { label: 'Pages', render: renderPagesScreen },
   appearance: { label: 'Appearance', render: renderAppearanceScreen },

@@ -1,4 +1,5 @@
 import { state } from '../state.js';
+import { openLayoutEditor } from '../layoutEditor.js';
 
 export function renderDashboard(container) {
   const works = state.works.works;
@@ -27,15 +28,28 @@ export function renderDashboard(container) {
         <li>${featured === 0 ? 'No works are marked "Featured" — the homepage falls back to the 6 most recent' : `${featured} work(s) marked Featured`}</li>
       </ul>
     </div>
+    <div class="admin-card admin-card--highlight">
+      <h3>3D gallery controls</h3>
+      <p style="color:var(--ink-faint);font-size:.82rem;margin-top:-6px;">
+        Add photos/videos to a panel, set what's on its lectern, or rearrange the whole
+        room from directly above.
+      </p>
+      <div class="admin-toolbar">
+        <button class="admin-btn admin-btn-primary" id="quick-open-layout-editor">Open bird's-eye layout editor</button>
+        <a href="#works" class="admin-btn">Edit a work's panel &amp; lectern</a>
+      </div>
+    </div>
     <div class="admin-card">
       <h3>Quick links</h3>
       <div class="admin-toolbar">
         <a href="#works" class="admin-btn">Manage works</a>
-        <a href="#media" class="admin-btn">Media</a>
-        <a href="#panels" class="admin-btn">Panels &amp; layout</a>
+        <a href="#media" class="admin-btn">Media &amp; panels</a>
+        <a href="#panels" class="admin-btn">Gallery layout</a>
         <a href="#pages" class="admin-btn">Pages &amp; partners</a>
         <a href="#backup" class="admin-btn">Backup</a>
       </div>
     </div>
   `;
+
+  container.querySelector('#quick-open-layout-editor').addEventListener('click', () => openLayoutEditor());
 }

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
-const HALL_W = 74;
-const HALL_D = 54;
+// A bit larger than the panel layout strictly needs (layoutMath.js RX/RZ = 34×25) so the
+// movement boundary (boundary.js, scaled out from that same RX/RZ to stay clear of the
+// outermost row) has real floor to stand on rather than running right up to this plane's
+// own edge.
+const HALL_W = 84;
+const HALL_D = 62;
 
 function buildSpeckleTexture() {
   const size = 512;

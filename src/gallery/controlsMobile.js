@@ -12,7 +12,13 @@ const TAP_MAX_DURATION = 300;
 const TAP_MAX_MOVE = 14;
 
 export function isTouchDevice() {
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  // Touch-event/maxTouchPoints presence alone can be ambiguous in some Android WebViews
+  // and in-app browsers (reports 0 despite a real touchscreen) — pointer:coarse reflects
+  // the primary input type directly and catches those cases. Any one signal is enough:
+  // a false negative here routes the whole gallery to pointer-lock controls, which don't
+  // work on a touchscreen at all (no real "lock the pointer" concept without a mouse).
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 }
 
 // Left half = floating joystick (move), right half = drag-to-look + tap-to-activate.

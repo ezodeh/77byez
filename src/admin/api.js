@@ -29,15 +29,28 @@ export const api = {
   login: (username, password) => request('/api/auth.php', { method: 'POST', body: JSON.stringify({ action: 'login', username, password }) }),
   logout: () => request('/api/auth.php', { method: 'POST', body: JSON.stringify({ action: 'logout' }) }),
   save: (file, data) => request('/api/save.php', { method: 'POST', body: JSON.stringify({ file, data }) }),
-  upload: async (workId, file) => {
+  // XMLHttpRequest (not fetch) specifically so upload progress is observable — fetch has
+  // no upload-progress event, and video files in particular can take long enough that
+  // "nothing happening" reads as stuck rather than uploading.
+  upload: (workId, file, onProgress) => new Promise((resolve, reject) => {
     const fd = new FormData();
     fd.append('workId', workId);
     fd.append('file', file);
-    const res = await fetch('/api/upload.php', { method: 'POST', body: fd });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-    return body;
-  },
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload.php');
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+    });
+    xhr.addEventListener('load', () => {
+      let body = null;
+      try { body = JSON.parse(xhr.responseText); } catch { /* body stays null, handled below */ }
+      if (!body) { reject(Object.assign(new Error('api_unreachable'), { status: xhr.status })); return; }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+      else reject(Object.assign(new Error(body.error || `HTTP ${xhr.status}`), { status: xhr.status, body }));
+    });
+    xhr.addEventListener('error', () => reject(new Error('network_error')));
+    xhr.send(fd);
+  }),
   listSnapshots: () => request('/api/backup.php'),
   restoreSnapshot: (file, snapshot) => request('/api/backup.php', { method: 'POST', body: JSON.stringify({ action: 'restore', file, snapshot }) }),
 };

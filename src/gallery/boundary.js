@@ -1,7 +1,25 @@
 import * as THREE from 'three';
+import { RX, RZ } from '../data/layoutMath.js';
 
-const BOUNDARY_A = 29; // hall ~60m wide -> soft ellipse half-extent x
-const BOUNDARY_B = 19; // hall ~40m deep -> soft ellipse half-extent z
+// Independently-tuned half-extents here (previously 29×19, based on a stale ~60×40m hall
+// assumption) drifted smaller than the real layout ellipse (RX/RZ = 34×25) after an
+// earlier round widened panel spacing — the two were never reconciled. That left the
+// outermost row's panels (and their lecterns, ~1.1m further toward center) sitting
+// *beyond* where a visitor could ever walk to: the soft push-back stopped movement well
+// short, reading as "something blocking me" with no visible object actually there.
+// Scaling RX/RZ by the same factor (rather than adding a flat margin to each) keeps this
+// the exact same ellipse shape the layout itself is built on, just larger — an additive
+// margin shifts the eccentricity enough that the two can still cross at some in-between
+// angle even with both axes individually larger. The layout places a whole row at one
+// constant radius rather than tracing a true ellipse per panel, though, so individual
+// panels can still land slightly outside even a same-shape scaled ellipse; verified
+// numerically against every panel in the real layout — 1.15 clears the worst case (a
+// panel near the edge of its row's angular span) with margin to spare. floor.js's hall
+// size was bumped alongside this so the boundary has real floor to stand on, not just
+// empty space past the visible edge.
+const BOUNDARY_SCALE = 1.15;
+const BOUNDARY_A = RX * BOUNDARY_SCALE; // half-extent x
+const BOUNDARY_B = RZ * BOUNDARY_SCALE; // half-extent z
 const BOUNDARY_SOFTZONE = 2;
 
 function ellipseBoundaryRadius(x, z) {

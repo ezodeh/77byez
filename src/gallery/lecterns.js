@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { pick } from '../ui/language.js';
+import { buildImagePlane } from './utils.js';
+import { TOP_W, TOP_DEPTH, TOP_D, drawLecternText, refreshTextureOnFontReady } from '../data/canvasText.js';
 
 const POST_HEIGHT = 0.75;
 const TOP_TILT_DEG = 30;
-const TOP_DEPTH = 0.46;
 
 // No per-work field distinguishes "this is a book/booklet" from other content types, so
 // this leans on the domain that already carries that meaning closest: print-editorial
@@ -81,6 +83,89 @@ function buildBookTop(bodyMat) {
   return group;
 }
 
+// An admin-uploaded photo standing on the lectern in place of the book/page — for works
+// where a real object photo reads better than either placeholder.
+function buildImageTop(src) {
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(TOP_W, 0.012, TOP_D),
+    new THREE.MeshStandardMaterial({ color: 0x1c1a22, roughness: 0.5, metalness: 0.15 }),
+  );
+  base.position.y = 0.035;
+  group.add(base);
+
+  const img = buildImagePlane(src, TOP_W * 0.94, TOP_D * 0.94);
+  img.rotation.x = -Math.PI / 2;
+  img.position.set(0, 0.043, 0);
+  img.renderOrder = 1;
+  group.add(img);
+
+  if (!cachedGlowTex) cachedGlowTex = buildGlowStrip();
+  const glowMat = new THREE.MeshBasicMaterial({
+    map: cachedGlowTex, transparent: true, opacity: 0.85, depthWrite: false, fog: false,
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.3, TOP_DEPTH * 0.5), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(0, 0.036, -TOP_DEPTH * 0.32);
+  group.add(glow);
+
+  group.userData.glowMat = glowMat;
+  return group;
+}
+
+function buildTextTexture(text, pxW, pxH, style) {
+  const canvas = document.createElement('canvas');
+  canvas.width = pxW; canvas.height = pxH;
+  const ctx = canvas.getContext('2d');
+  const draw = () => drawLecternText(ctx, pxW, pxH, text, style);
+  draw();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  refreshTextureOnFontReady(tex, draw);
+  return tex;
+}
+
+// A custom caption typed in the admin, printed on the lectern's page in place of the
+// blank placeholder — the same "page" surface as buildPageTop, but with real text.
+// `style` (align/fontSize/weight) mirrors exactly what the admin's caption designer
+// preview draws, via the shared drawLecternText — see src/data/canvasText.js.
+function buildTextTop(text, style) {
+  const group = new THREE.Group();
+  const page = new THREE.Mesh(
+    new THREE.BoxGeometry(TOP_W, 0.012, TOP_D),
+    new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6, metalness: 0, emissive: 0x554a35, emissiveIntensity: 0.4 }),
+  );
+  page.position.y = 0.035;
+  group.add(page);
+
+  const pxW = 512, pxH = Math.round(pxW * (TOP_D / TOP_W));
+  const textMat = new THREE.MeshBasicMaterial({ map: buildTextTexture(text, pxW, pxH, style), transparent: true, depthWrite: false });
+  const textPlane = new THREE.Mesh(new THREE.PlaneGeometry(TOP_W * 0.94, TOP_D * 0.94), textMat);
+  textPlane.rotation.x = -Math.PI / 2;
+  textPlane.position.set(0, 0.043, 0);
+  textPlane.renderOrder = 1;
+  group.add(textPlane);
+
+  if (!cachedGlowTex) cachedGlowTex = buildGlowStrip();
+  const glowMat = new THREE.MeshBasicMaterial({
+    map: cachedGlowTex, transparent: true, opacity: 0.6, depthWrite: false, fog: false,
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.3, TOP_DEPTH * 0.5), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(0, 0.036, -TOP_DEPTH * 0.32);
+  group.add(glow);
+
+  group.userData.glowMat = glowMat;
+  group.userData.refreshText = (newText, newStyle) => {
+    const oldTex = textMat.map;
+    textMat.map = buildTextTexture(newText, pxW, pxH, newStyle);
+    textMat.needsUpdate = true;
+    oldTex?.dispose();
+  };
+  return group;
+}
+
 // The lectern — never the panel — is the interactive target (see controls.js raycast).
 export function buildLectern(panel) {
   const group = new THREE.Group();
@@ -99,7 +184,17 @@ export function buildLectern(panel) {
   top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
   group.add(top);
 
-  const topContent = isBookLike(panel) ? buildBookTop(bodyMat) : buildPageTop(bodyMat);
+  // An admin-set image or caption (per work) always wins over the plain domain-based
+  // book/page placeholder — see admin's Media screen "Panel & lectern" card.
+  const primaryWork = panel.works[0];
+  let topContent;
+  if (primaryWork.lecternImage) {
+    topContent = buildImageTop(primaryWork.lecternImage);
+  } else if (primaryWork.lecternText) {
+    topContent = buildTextTop(pick(primaryWork.lecternText), primaryWork.lecternTextStyle);
+  } else {
+    topContent = isBookLike(panel) ? buildBookTop(bodyMat) : buildPageTop(bodyMat);
+  }
   topContent.position.copy(top.position);
   topContent.rotation.copy(top.rotation);
   group.add(topContent);
@@ -108,8 +203,14 @@ export function buildLectern(panel) {
   group.userData.panel = panel;
   group.userData.setHighlighted = (on) => {
     topContent.userData.glowMat.opacity = on ? 1 : 0.85;
-    topContent.scale.setScalar(on ? 1.12 : 1);
+    // The page/image content already fills ~90% of the tabletop's own width (which never
+    // scales) — 1.12 pushed it past the tabletop's physical edge, reading as the glow
+    // "spilling out of the frame" once bloom exaggerated the overhang. 1.05 stays inside it.
+    topContent.scale.setScalar(on ? 1.05 : 1);
   };
+  if (primaryWork.lecternText && !primaryWork.lecternImage) {
+    group.userData.refreshArt = () => topContent.userData.refreshText(pick(primaryWork.lecternText), primaryWork.lecternTextStyle);
+  }
 
   return group;
 }

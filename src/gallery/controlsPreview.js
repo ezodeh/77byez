@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
-const IDLE_YAW_SPEED = 0.008; // rad/s slow drift once the visitor lets go
+const IDLE_SWAY_SPEED = 0.09; // rad/s of phase — a slow sway, not a spin
+const IDLE_SWAY_RANGE = 0.12; // rad either side of dead-ahead (still frames the logo)
 const DRAG_DAMPING = 6;
 const IDLE_DELAY = 2.5;
+const RECENTER_DAMPING = 0.8; // pitch settles back toward level, same easing shape as drag
 const PITCH_LIMIT = 0.32;
 
 // Hero viewport mode: gentle damped drag-to-look (never 1:1 — that's immersive-only),
@@ -19,6 +21,7 @@ export class PreviewControls {
     this.yaw = 0;
     this.pitch = 0;
     this.idleTimer = 0;
+    this.swayPhase = 0;
     this._bind();
   }
 
@@ -45,6 +48,7 @@ export class PreviewControls {
     this._onUp = (e) => {
       if (e.pointerId !== this.pointerId) return;
       this.dragging = false;
+      this.idleTimer = 0; // full grace period before the sway resumes, not a same-frame snap
     };
     this.domElement.addEventListener('pointerdown', this._onDown);
     window.addEventListener('pointermove', this._onMove);
@@ -54,7 +58,18 @@ export class PreviewControls {
   update(dt) {
     this.idleTimer += dt;
     if (!this.dragging && this.idleTimer > IDLE_DELAY) {
-      this.targetYaw += IDLE_YAW_SPEED * dt;
+      // A slow bounded sway around dead-ahead (where the logo sits), not an open-ended
+      // drift — the old version just kept accumulating yaw forever once idle, so a visitor
+      // who stopped touching the hero would eventually find the camera had wandered past
+      // the logo entirely with nothing pulling it back into frame.
+      this.swayPhase += IDLE_SWAY_SPEED * dt;
+      this.targetYaw = Math.sin(this.swayPhase) * IDLE_SWAY_RANGE;
+      // Pitch has no idle target of its own (a manual drag just leaves it wherever it was
+      // let go) — settle it back toward level so the resting shot keeps the logo centered
+      // vertically too, not just horizontally.
+      this.targetPitch += (0 - this.targetPitch) * (1 - Math.exp(-RECENTER_DAMPING * dt));
+    } else if (this.dragging) {
+      this.swayPhase = 0; // resume the sway from center next time it goes idle, not mid-arc
     }
     const lerp = 1 - Math.exp(-DRAG_DAMPING * dt);
     this.yaw += (this.targetYaw - this.yaw) * lerp;

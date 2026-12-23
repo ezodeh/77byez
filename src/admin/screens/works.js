@@ -2,6 +2,7 @@ import { state, saveFile, emptyWork } from '../state.js';
 import { openModal, confirmDialog } from '../modal.js';
 import { showToast } from '../toast.js';
 import { escapeHtml } from '../../ui/format.js';
+import { openMediaForWork } from './media.js';
 
 let searchTerm = '';
 
@@ -132,6 +133,7 @@ function rowHtml(work) {
       <td>${work.featured ? '★' : ''}</td>
       <td>
         <button class="admin-btn admin-btn-sm" data-edit="${work.id}">Edit</button>
+        <button class="admin-btn admin-btn-sm admin-btn-primary" data-panel="${work.id}" title="Edit what shows on this work's panel &amp; lectern in the 3D gallery">Panel</button>
         <button class="admin-btn admin-btn-sm" data-dup="${work.id}">Duplicate</button>
         <button class="admin-btn admin-btn-sm admin-btn-danger" data-del="${work.id}">Delete</button>
       </td>
@@ -169,4 +171,5 @@ export function renderWorksScreen(container) {
   }));
   container.querySelectorAll('[data-dup]').forEach((btn) => btn.addEventListener('click', () => duplicateWork(btn.dataset.dup)));
   container.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', () => deleteWork(btn.dataset.del)));
+  container.querySelectorAll('[data-panel]').forEach((btn) => btn.addEventListener('click', () => openMediaForWork(btn.dataset.panel)));
 }
