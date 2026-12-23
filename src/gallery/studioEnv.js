@@ -34,9 +34,37 @@ function buildEquirectTexture() {
     ctx.restore();
   }
 
-  // Key softbox — the dominant, warm catch-light.
-  softRect(w * 0.64, h * 0.26, w * 0.24, h * 0.17, 70, '#fff6e8');
-  softRect(w * 0.64, h * 0.26, w * 0.15, h * 0.1, 22, '#fffdf8');
+  // The rainbow on a chrome/glass subject in a real render like the reference comes from
+  // the material *reflecting* something that is itself a rainbow gradient (a lit prism
+  // strip, a gradient gel on a softbox) — not from painting rainbow onto the subject's own
+  // surface. A mirror-like material just shows whatever is in front of it; put the rainbow
+  // in the environment instead and a plain chrome material reproduces the reference's look
+  // on its own, including the dark-material-between-highlights read a position-based color
+  // override can't get right.
+  const rainbowGrad = ctx.createLinearGradient(w * 0.05, 0, w, 0);
+  rainbowGrad.addColorStop(0, '#ff3b30');
+  rainbowGrad.addColorStop(0.17, '#ff9500');
+  rainbowGrad.addColorStop(0.34, '#ffd60a');
+  rainbowGrad.addColorStop(0.5, '#34c759');
+  rainbowGrad.addColorStop(0.67, '#00c7be');
+  rainbowGrad.addColorStop(0.84, '#5e5ce6');
+  rainbowGrad.addColorStop(1, '#ff2d92');
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,255,255,0.9)';
+  ctx.shadowBlur = 65;
+  ctx.fillStyle = rainbowGrad;
+  // Wide enough to wrap most of the dome, so the logo catches it from most angles as it
+  // slowly rotates rather than only when turned to one specific side.
+  ctx.fillRect(0, h * 0.1, w, h * 0.24);
+  ctx.restore();
+  // White-hot core running through the middle of the band — real dispersion is whitest at
+  // its center, with color only fringing at the edges, not uniform rainbow throughout.
+  ctx.save();
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 35;
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.fillRect(0, h * 0.16, w, h * 0.065);
+  ctx.restore();
 
   // Fill — opposite side, cooler and dimmer, so the two strokes of the logo (which face
   // slightly different directions) each pick up a distinct catch-light instead of sharing one.

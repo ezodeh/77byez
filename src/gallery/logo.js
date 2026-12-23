@@ -105,8 +105,11 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
           vec3 spectral = hue2rgb(hue);
           float liquid = hueflowFbm(vHuePos * 1.4, uTime);
           float shimmer = smoothstep(0.15, 0.75, liquid);
-          float mask = mix(0.74, 1.0, shimmer);
-          float reveal = mix(1.0, 0.78, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
+          // Low and narrow-ranged now — this is a faint texture of movement on top of the
+          // environment-reflected rainbow (see studioEnv.js), not the color's main source,
+          // so the dark base material stays dark instead of being washed out everywhere.
+          float mask = mix(0.12, 0.4, shimmer);
+          float reveal = mix(1.0, 0.45, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
           diffuseColor.rgb = mix(diffuseColor.rgb, spectral, mask * reveal);
         }`,
       );
@@ -119,8 +122,8 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
           vec3 spectral = hue2rgb(hue);
           float liquid = hueflowFbm(vHuePos * 1.4, uTime);
           float shimmer = smoothstep(0.15, 0.75, liquid);
-          float mask = mix(0.74, 1.0, shimmer);
-          float reveal = mix(1.0, 0.78, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
+          float mask = mix(0.12, 0.4, shimmer);
+          float reveal = mix(1.0, 0.45, hueflowFresnel(vHueNormal, vHueViewDir, 1.6));
           totalEmissiveRadiance += spectral * mask * reveal * ${emissiveStrength.toFixed(3)};
         }`,
       );
@@ -151,22 +154,27 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
 // look on its own now, so there's no second mesh any more.
 function buildMaterial(uniforms, envMap) {
   const material = new THREE.MeshPhysicalMaterial({
-    color: 0xf2f2f2,
-    metalness: 0.75,
-    roughness: 0.07,
-    transparent: true,
-    opacity: 0.65,
-    depthWrite: true,
+    // Dark base, not light gray: the reference's rainbow sits on an otherwise dark chrome
+    // body — color only where the surface is actually reflecting the rainbow source, with
+    // real dark material everywhere else. A light base color flattens that contrast into
+    // an even, overall-bright read.
+    color: 0x2e2e34,
+    metalness: 1,
+    roughness: 0.06,
     clearcoat: 1,
     clearcoatRoughness: 0.015,
-    iridescence: 1,
+    // A near-mirror reflects whatever rainbow is in the environment on its own — the lower
+    // iridescence weight here is a secondary sheen on top of that, not the main color source.
+    iridescence: 0.5,
     iridescenceIOR: 1.3,
     iridescenceThicknessRange: [180, 500],
     emissive: 0x000000,
     envMap: envMap || null,
-    envMapIntensity: 1.8,
+    envMapIntensity: 3.4,
   });
-  attachHueFlow(material, uniforms, 1.3);
+  // Low strength now — a subtle "alive" shimmer layered on the env-reflected rainbow,
+  // not the main source of its color.
+  attachHueFlow(material, uniforms, 0.8);
   return material;
 }
 
