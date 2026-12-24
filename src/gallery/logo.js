@@ -154,13 +154,21 @@ function attachHueFlow(material, uniforms, emissiveStrength = 0) {
 // look on its own now, so there's no second mesh any more.
 function buildMaterial(uniforms, envMap) {
   const material = new THREE.MeshPhysicalMaterial({
-    // Dark base, not light gray: the reference's rainbow sits on an otherwise dark chrome
-    // body — color only where the surface is actually reflecting the rainbow source, with
-    // real dark material everywhere else. A light base color flattens that contrast into
-    // an even, overall-bright read.
+    // Dark base, not light gray: the reference's rainbow sits on an otherwise dark body —
+    // color only where the surface is actually reflecting the rainbow source, with real
+    // dark material everywhere else. A light base color flattens that contrast into an
+    // even, overall-bright read.
     color: 0x2e2e34,
-    metalness: 1,
+    // metalness: 1 (full chrome) was a mistake for "glass" specifically — a pure metal is
+    // opaque by definition, so there was never anything to read as glass once the separate
+    // shell mesh was dropped. Lower metalness plus real alpha transparency brings back a
+    // translucent, see-into-it quality on this same single mesh. `transmission` is still
+    // not an option (see loadObjGeometry's history): it renders fully opaque through this
+    // app's multisampled composer target, confirmed directly earlier in this project.
+    metalness: 0.4,
     roughness: 0.06,
+    transparent: true,
+    opacity: 0.8,
     clearcoat: 1,
     clearcoatRoughness: 0.015,
     // A near-mirror reflects whatever rainbow is in the environment on its own — the lower
