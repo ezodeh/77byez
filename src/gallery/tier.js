@@ -8,9 +8,15 @@ function isMobileUA() {
     (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)); // iPadOS
 }
 
+// Every phone and tablet used to get hard-capped to LOW here, regardless of what GPU it
+// actually had — meaning a current flagship phone, fully capable of the MID (or even HIGH)
+// settings, always rendered with no bloom, no floor reflection and no shadow, the same as
+// a decade-old budget device. Mobile now goes through the same capability read as desktop;
+// the one mobile-specific adjustment left is refusing to call a touch device HIGH even if
+// every signal reads that way, since the reported numbers (deviceMemory especially) are
+// looser on mobile browsers than they are on desktop Chrome.
 function detectTier() {
-  if (isMobileUA()) return 'LOW';
-
+  const mobile = isMobileUA();
   const cores = navigator.hardwareConcurrency || 4;
   const dpr = window.devicePixelRatio || 1;
   const mem = navigator.deviceMemory || 4;
@@ -25,9 +31,13 @@ function detectTier() {
     else if (/intel/i.test(renderer) && dpr > 1.5) gpuTier = 'MID';
   } catch { /* WebGL probe unavailable, keep HIGH default */ }
 
-  if (gpuTier === 'LOW' || mem <= 2 || cores <= 2) return 'LOW';
-  if (gpuTier === 'MID' || mem <= 4 || cores <= 4 || dpr > 2) return 'MID';
-  return 'HIGH';
+  let tier;
+  if (gpuTier === 'LOW' || mem <= 2 || cores <= 2) tier = 'LOW';
+  else if (gpuTier === 'MID' || mem <= 4 || cores <= 4 || dpr > 2) tier = 'MID';
+  else tier = 'HIGH';
+
+  if (mobile && tier === 'HIGH') tier = 'MID';
+  return tier;
 }
 
 export function getTier(configOverride) {
