@@ -92,11 +92,42 @@ export class GalleryApp {
     this.scene.add(keyLight);
     this.keyLight = keyLight;
 
+    // A floating object with no shadow under it is one of the clearest "this isn't real"
+    // cues a render can have, however good the object's own lighting is. RectAreaLight
+    // (above) can't cast shadows in three.js, so a separate SpotLight aimed the same way
+    // does that job instead — it doesn't need to look good as a light itself, only to
+    // throw a correct shadow.
+    if (this.tier.shadows !== false) {
+      const shadowLight = new THREE.SpotLight(0xfff2e0, 10, 20, Math.PI / 6, 0.4, 1.2);
+      shadowLight.position.set(1.6, 4.4, 3.4);
+      shadowLight.target.position.set(0, 1.5, 0);
+      shadowLight.castShadow = true;
+      shadowLight.shadow.mapSize.set(1024, 1024);
+      shadowLight.shadow.camera.near = 1;
+      shadowLight.shadow.camera.far = 12;
+      shadowLight.shadow.bias = -0.0015;
+      shadowLight.shadow.radius = 3;
+      this.scene.add(shadowLight, shadowLight.target);
+    }
+
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
 
     const floor = createFloor(this.tier);
     this.scene.add(floor.group);
+
+    if (this.tier.shadows !== false) {
+      // Transparent except where a shadow actually falls on it, layered just above the
+      // floor's own speckle/edge-fade decals so it doesn't z-fight with them.
+      const shadowCatcher = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.ShadowMaterial({ opacity: 0.55 }),
+      );
+      shadowCatcher.rotation.x = -Math.PI / 2;
+      shadowCatcher.position.y = 0.013;
+      shadowCatcher.receiveShadow = true;
+      this.scene.add(shadowCatcher);
+    }
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -130,7 +161,10 @@ export class GalleryApp {
 
     this.logo = new Logo(this.renderer, this.logoAsset);
     this.scene.add(this.logo.group);
-    this.logo.ready.then(() => this.logo.setEnvMap(this.studioEnvMap));
+    this.logo.ready.then(() => {
+      this.logo.setEnvMap(this.studioEnvMap);
+      if (this.logo.mesh) this.logo.mesh.castShadow = true;
+    });
 
     const panels = buildPanels(data.works);
     this.panels = panels;
