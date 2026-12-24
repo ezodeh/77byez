@@ -92,6 +92,24 @@ export class GalleryApp {
     this.scene.add(keyLight);
     this.keyLight = keyLight;
 
+    // Small colored point lights around the logo, each producing its own localized
+    // reflection/highlight on the curved surface — a single textured environment map gives
+    // continuous color coverage, but real colored reflections on glass/chrome come from
+    // distinct light sources at distinct positions, each catching the surface differently
+    // as it curves. Intensities are low: these accent the key light's highlight, they don't
+    // replace it.
+    const accentLights = [
+      { color: 0x2dd4ff, intensity: 6, pos: [-2.6, 1.0, 1.6] },   // cyan/blue, side-low
+      { color: 0x34d399, intensity: 3, pos: [-1.2, 3.4, -1.8] },  // limited green, back-high
+      { color: 0xe879f9, intensity: 2.5, pos: [2.2, 0.8, -1.2] }, // weak pink/violet, back-side
+      { color: 0xffffff, intensity: 9, pos: [0.4, 2.6, 2.6] },    // small, intense — sharp secondary highlight
+    ];
+    accentLights.forEach(({ color, intensity, pos }) => {
+      const light = new THREE.PointLight(color, intensity, 6, 2);
+      light.position.set(...pos);
+      this.scene.add(light);
+    });
+
     // A floating object with no shadow under it is one of the clearest "this isn't real"
     // cues a render can have, however good the object's own lighting is. RectAreaLight
     // (above) can't cast shadows in three.js, so a separate SpotLight aimed the same way
