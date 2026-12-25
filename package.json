@@ -11,7 +11,8 @@
     "php": "php -S 127.0.0.1:8080 -t dist router.php"
   },
   "dependencies": {
-    "three": "^0.169.0"
+    "three": "^0.169.0",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "playwright": "^1.61.1",
