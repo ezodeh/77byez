@@ -291,25 +291,25 @@ export class GalleryApp {
       // silently stalled instead of firing 'lock' or 'pointerlockerror': nothing the visitor
       // could do looked like it worked, with no way out short of a refresh.
       //
-      // Requesting pointer lock only after the fullscreen promise settles (rather than
-      // firing both in the same click) matters: some browsers reject a pointer-lock
-      // request made while a fullscreen transition is still in flight, since entering
-      // fullscreen itself changes/recreates the element's rendering context. Firing them
-      // together meant the very first click often got fullscreen but not the lock —
-      // reading as "click again to actually enter."
+      // Pointer lock needs to be requested synchronously inside the click handler, on the
+      // real user gesture — not after an awaited promise. Chaining it behind
+      // requestFullscreen()'s promise (as this used to do) let the browser's gesture
+      // ("transient activation") expire by the time the promise settled, so lock() ran
+      // with no activation left and was silently refused: the button looked like it did
+      // nothing. Firing lock() first and fullscreen in parallel keeps both calls inside
+      // the same real click.
       this.immersiveControls.resume();
       clearTimeout(this._lockTimeout);
-      requestFullscreenSafely(this.container).then(() => {
-        this.immersiveControls.lock();
-        // Some browsers silently drop a pointer-lock request — neither 'lock' nor
-        // 'pointerlockerror' ever fires — leaving the UI waiting forever with no visible
-        // feedback. Treat a request that hasn't resolved either way within a few seconds
-        // as failed, so the visitor gets back a working Enter-Gallery button instead of a
-        // page that looks stuck.
-        this._lockTimeout = setTimeout(() => {
-          if (this.mode !== 'immersive') this._onDesktopLockFailed();
-        }, 4000);
-      });
+      this.immersiveControls.lock();
+      requestFullscreenSafely(this.container);
+      // Some browsers silently drop a pointer-lock request — neither 'lock' nor
+      // 'pointerlockerror' ever fires — leaving the UI waiting forever with no visible
+      // feedback. Treat a request that hasn't resolved either way within a few seconds
+      // as failed, so the visitor gets back a working Enter-Gallery button instead of a
+      // page that looks stuck.
+      this._lockTimeout = setTimeout(() => {
+        if (this.mode !== 'immersive') this._onDesktopLockFailed();
+      }, 4000);
     }
   }
 
