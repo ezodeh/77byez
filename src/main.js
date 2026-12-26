@@ -6,8 +6,18 @@ import { initPopup, setGalleryApp } from './ui/popup.js';
 import { renderHomeSections } from './ui/sections.js';
 import { buildPanels } from './data/model.js';
 import { initScrollReveal } from './ui/scrollReveal.js';
+import { preloadLiquidAssets, shouldPreloadLiquidAssets } from './gallery/liquidAssetPreload.js';
 
 initLanguage();
+
+// Started before the site's own data fetch below, not after: the liquid logo's own
+// ~6MB of shape/SDF assets used to not even begin downloading until after that fetch,
+// the three.js bundle's dynamic import, and the gallery's synchronous scene setup had
+// all already finished — three serial waits the logo's download had no real reason to
+// sit behind. This needs nothing from site.json, only cheap, data-independent checks
+// (shouldPreloadLiquidAssets) and the "well, WebGL exists at all" test already below,
+// so it can race the data fetch instead of queuing politely after it.
+if (hasWebGL() && shouldPreloadLiquidAssets()) preloadLiquidAssets().catch(() => {});
 
 async function boot() {
   const data = await loadAll();

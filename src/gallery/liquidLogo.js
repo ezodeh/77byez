@@ -3,9 +3,9 @@
 // used unchanged; this file loads the shape and fits it into the gallery.
 import * as THREE from 'three';
 import { createLiquid, VIEW_FRAG, HEAD } from './liquidLook26.js';
+import { preloadLiquidAssets } from './liquidAssetPreload.js';
 
 const TARGET_HEIGHT = 2.2;
-const ASSETS = '/logo/look26/';
 
 // Its own layer, which only the visitor's camera sees: the floor mirror's camera does not,
 // so no colour lands on the floor around the logo.
@@ -19,16 +19,6 @@ export function wantsLiquidLogo({ tierName, isTouch }) {
   if (typeof DecompressionStream === 'undefined') return false;
   if (forced === 'liquid') return true;
   return tierName !== 'LOW' && !isTouch;
-}
-
-// The shape files are gzipped but named .bin, so no server adds its own encoding header.
-async function loadBuffer(name) {
-  const res = await fetch(ASSETS + name);
-  if (!res.ok) throw new Error(`missing ${name}`);
-  const buf = await res.arrayBuffer();
-  const head = new Uint8Array(buf, 0, 2);
-  if (head[0] !== 0x1f || head[1] !== 0x8b) throw new Error(`${name} is not the expected file`);
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 /* The coloured pool that the site draws on the floor under the logo is left out here on purpose: nothing may show around the logo.
@@ -65,7 +55,9 @@ export class LiquidLogo {
 
   async _build() {
     this.group.add(buildPedestal());
-    const [meta, sg, sc, glb] = await Promise.all([fetch(ASSETS + 'sdf_meta.json').then(r => { if (!r.ok) throw new Error('missing sdf_meta.json'); return r.json() }), ...['sdf_glass.bin', 'sdf_cavity.bin', 'glass.bin'].map(loadBuffer)]);
+    // Reuses main.js's speculative preload (started before the site's own data fetch,
+    // in parallel) when it already got here first — never fetches twice.
+    const [meta, sg, sc, glb] = await preloadLiquidAssets();
     if (this.disposed) return;
     const R = this.renderer, L = this.liquid = createLiquid(R.getContext(), meta, sg, sc); R.resetState();
     const raw = (t, T) => { const x = new T(); const p = R.properties.get(x); p.__webglTexture = t; p.__webglInit = true; return x };   // simulation textures, made with raw WebGL in the same context

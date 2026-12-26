@@ -57,7 +57,7 @@ export const TIER_SETTINGS = {
   HIGH: {
     pixelRatioCap: 2,
     reflectorScale: 1,
-    starCounts: [4800, 3200, 1900],
+    starCounts: [2600, 2000, 1400, 800],
     bloom: true,
     grain: true,
     shadows: true,
@@ -66,7 +66,7 @@ export const TIER_SETTINGS = {
   MID: {
     pixelRatioCap: 1.75,
     reflectorScale: 0.5,
-    starCounts: [2200, 1400, 900],
+    starCounts: [1300, 1000, 700, 400],
     bloom: true,
     grain: false,
     shadows: true,
@@ -75,7 +75,7 @@ export const TIER_SETTINGS = {
   LOW: {
     pixelRatioCap: 1.5,
     reflectorScale: 0.35,
-    starCounts: [1400, 800, 500],
+    starCounts: [800, 600, 420, 240],
     bloom: false,
     grain: false,
     shadows: false,

@@ -1,106 +1,36 @@
 import * as THREE from 'three';
 
-const DOME_RADIUS = 300;
 const STAR_MAX_PHI = THREE.MathUtils.degToRad(78); // stars stay in the upper sky, not down at the horizon
 
-// --- procedural equirectangular dome texture: Milky Way band + background nebula tint + fine star grain ---
-function buildDomeTexture() {
-  const w = 2048, h = 1024;
-  const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, w, h);
-
-  // soft background nebula wash (very low opacity, matches dispersion palette) — kept high
-  // in the texture (small y = near the sphere's zenith) so it reads as sky overhead rather
-  // than a wash hugging the horizon all around the hall.
-  const nebulaSpots = [
-    { x: 0.28, y: 0.20, r: 0.26, c: '109,94,240' },
-    { x: 0.68, y: 0.12, r: 0.22, c: '34,211,238' },
-    { x: 0.82, y: 0.30, r: 0.20, c: '232,121,249' },
-    // Centered lower in the texture (larger y = nearer the horizon band the fixed preview
-    // camera actually frames) so there's a rich wash of color directly ahead, not only up
-    // near the zenith where the hero shot's limited pitch range rarely reaches.
-    { x: 0.48, y: 0.42, r: 0.3, c: '99,179,237' },
-  ];
-  for (const n of nebulaSpots) {
-    const g = ctx.createRadialGradient(n.x*w, n.y*h, 0, n.x*w, n.y*h, n.r*w);
-    g.addColorStop(0, `rgba(${n.c},0.22)`);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  // Milky Way diagonal band — placed well up toward the zenith rather than at the horizon,
-  // so it reads as an overhead sky feature instead of a band wrapping the whole hall.
-  ctx.save();
-  ctx.translate(w * 0.5, h * 0.24);
-  ctx.rotate(-0.36);
-  const bandLen = w * 1.3, bandWidth = h * 0.34;
-  const band = ctx.createLinearGradient(0, -bandWidth/2, 0, bandWidth/2);
-  band.addColorStop(0, 'rgba(20,20,40,0)');
-  band.addColorStop(0.5, 'rgba(109,94,240,0.3)');
-  band.addColorStop(0.5, 'rgba(150,170,255,0.26)');
-  band.addColorStop(1, 'rgba(20,20,40,0)');
-  ctx.fillStyle = band;
-  ctx.fillRect(-bandLen/2, -bandWidth/2, bandLen, bandWidth);
-
-  // dense fine grain within the band
-  for (let i = 0; i < 9000; i++) {
-    const bx = (Math.random() - 0.5) * bandLen;
-    const by = (Math.random() - 0.5) * bandWidth * (0.35 + 0.5 * Math.random());
-    const falloff = 1 - Math.abs(by) / (bandWidth / 2);
-    if (Math.random() > falloff * 0.9 + 0.05) continue;
-    const size = Math.random() * 1.1 + 0.15;
-    const alpha = (0.15 + Math.random() * 0.5) * falloff;
-    ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-    ctx.fillRect(bx, by, size, size);
-  }
-  ctx.restore();
-
-  // sparse base grain across the whole dome
-  for (let i = 0; i < 2500; i++) {
-    const x = Math.random() * w, y = Math.random() * h;
-    const size = Math.random() * 0.9 + 0.2;
-    ctx.fillStyle = `rgba(255,255,255,${(Math.random()*0.35+0.05).toFixed(3)})`;
-    ctx.fillRect(x, y, size, size);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
-}
-
-function buildDome() {
-  const geo = new THREE.SphereGeometry(DOME_RADIUS, 48, 32);
-  const mat = new THREE.MeshBasicMaterial({
-    map: buildDomeTexture(),
-    side: THREE.BackSide,
-    fog: false,
-    toneMapped: false,
-  });
-  return new THREE.Mesh(geo, mat);
-}
-
-// --- twinkling star point layers ---
+// --- dynamic particle star layers: small, organically drifting, camera-parallaxed ---
+// Each point gets its own slow 3-axis wander (sine waves at three different, non-integer-
+// ratio frequencies per axis so the path doesn't trace a simple circle/ellipse) on top of
+// its base position, plus the existing per-point twinkle. aParallax scales how much this
+// layer's whole group is nudged opposite the camera's drift from its start position — small
+// for the farthest layer, larger for the nearest, so walking through the gallery gives a
+// real sense of depth instead of the sky turning as one rigid, flat shell.
 const STAR_VERT = /* glsl */`
   attribute float aSize;
   attribute float aPhase;
   attribute float aSpeed;
   attribute float aBrightness;
+  attribute vec3 aDriftFreq;
+  attribute float aDriftAmp;
   varying float vPhase;
   varying float vSpeed;
   varying float vBrightness;
   uniform float uPixelRatio;
+  uniform float uTime;
   void main() {
     vPhase = aPhase;
     vSpeed = aSpeed;
     vBrightness = aBrightness;
-    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vec3 drift = vec3(
+      sin(uTime * aDriftFreq.x + aPhase),
+      sin(uTime * aDriftFreq.y + aPhase * 1.7),
+      sin(uTime * aDriftFreq.z + aPhase * 2.3)
+    ) * aDriftAmp;
+    vec4 mvPosition = modelViewMatrix * vec4(position + drift, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     gl_PointSize = aSize * uPixelRatio * (280.0 / -mvPosition.z);
   }
@@ -121,12 +51,14 @@ const STAR_FRAG = /* glsl */`
   }
 `;
 
-function buildStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, brightMin, brightMax, speedMin, speedMax }, uniforms) {
+function buildStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, brightMin, brightMax, speedMin, speedMax, driftAmpMin, driftAmpMax, driftFreqMin, driftFreqMax }, uniforms) {
   const positions = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
   const speeds = new Float32Array(count);
   const brights = new Float32Array(count);
+  const driftFreqs = new Float32Array(count * 3);
+  const driftAmps = new Float32Array(count);
 
   for (let i = 0; i < count; i++) {
     const r = radiusMin + Math.random() * (radiusMax - radiusMin);
@@ -142,6 +74,10 @@ function buildStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, brightM
     phases[i] = Math.random() * Math.PI * 2;
     speeds[i] = THREE.MathUtils.randFloat(speedMin, speedMax);
     brights[i] = THREE.MathUtils.randFloat(brightMin, brightMax);
+    driftFreqs[i*3]   = THREE.MathUtils.randFloat(driftFreqMin, driftFreqMax);
+    driftFreqs[i*3+1] = THREE.MathUtils.randFloat(driftFreqMin, driftFreqMax);
+    driftFreqs[i*3+2] = THREE.MathUtils.randFloat(driftFreqMin, driftFreqMax);
+    driftAmps[i] = THREE.MathUtils.randFloat(driftAmpMin, driftAmpMax);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -150,6 +86,8 @@ function buildStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, brightM
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
   geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
   geo.setAttribute('aBrightness', new THREE.BufferAttribute(brights, 1));
+  geo.setAttribute('aDriftFreq', new THREE.BufferAttribute(driftFreqs, 3));
+  geo.setAttribute('aDriftAmp', new THREE.BufferAttribute(driftAmps, 1));
 
   const mat = new THREE.ShaderMaterial({
     uniforms: {
@@ -165,6 +103,35 @@ function buildStarLayer({ count, radiusMin, radiusMax, sizeMin, sizeMax, brightM
   });
 
   return new THREE.Points(geo, mat);
+}
+
+// Kept as an exported utility for themes.js's opt-in seasonal decor (Christmas/Easter
+// wisps, Ramadan lanterns — owner-selected, off by default) even though the Sky class
+// itself no longer uses it for the permanent ambient sky.
+export function buildNebulaWisp(color, scale) {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  g.addColorStop(0, `rgba(${color},0.5)`);
+  g.addColorStop(0.5, `rgba(${color},0.18)`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.26,
+    fog: false,
+    toneMapped: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(scale, scale, 1);
+  return sprite;
 }
 
 function buildMoon() {
@@ -209,32 +176,6 @@ function buildMoon() {
   // High overhead (~60° elevation) rather than low near the horizon, to match a real
   // night sky feel instead of looking like it's sitting just above the hall's walls.
   sprite.position.set(-40, 186, -100);
-  return sprite;
-}
-
-export function buildNebulaWisp(color, scale) {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
-  g.addColorStop(0, `rgba(${color},0.5)`);
-  g.addColorStop(0.5, `rgba(${color},0.18)`);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  const mat = new THREE.SpriteMaterial({
-    map: tex,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    opacity: 0.26,
-    fog: false,
-    toneMapped: false,
-  });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(scale, scale, 1);
   return sprite;
 }
 
@@ -291,54 +232,56 @@ class ShootingStars {
   }
 }
 
+// Four depth bands, far to near. Counts come from tier.js (now four entries instead of
+// three); sizes stay small throughout — the nearest band is still a point of light, not
+// a visible disc — and parallaxFactor is what makes each band answer to camera movement
+// differently (the dome texture + drifting nebula blobs this replaced didn't react to
+// the camera at all, which is exactly what read as static/flat).
+const LAYER_SPECS = [
+  { radiusMin: 260, radiusMax: 320, sizeMin: 0.5, sizeMax: 1.1, brightMin: 0.18, brightMax: 0.45, speedMin: 0.25, speedMax: 0.7, driftAmpMin: 0.4, driftAmpMax: 1.1, driftFreqMin: 0.015, driftFreqMax: 0.04, parallaxFactor: 0.015 },
+  { radiusMin: 195, radiusMax: 260, sizeMin: 0.8, sizeMax: 1.5, brightMin: 0.3, brightMax: 0.62, speedMin: 0.3, speedMax: 0.9, driftAmpMin: 0.7, driftAmpMax: 1.8, driftFreqMin: 0.02, driftFreqMax: 0.055, parallaxFactor: 0.035 },
+  { radiusMin: 135, radiusMax: 195, sizeMin: 1.1, sizeMax: 1.9, brightMin: 0.45, brightMax: 0.8, speedMin: 0.35, speedMax: 1.1, driftAmpMin: 1.1, driftAmpMax: 2.6, driftFreqMin: 0.025, driftFreqMax: 0.07, parallaxFactor: 0.07 },
+  { radiusMin: 90, radiusMax: 135, sizeMin: 1.4, sizeMax: 2.2, brightMin: 0.55, brightMax: 1.0, speedMin: 0.4, speedMax: 1.4, driftAmpMin: 1.6, driftAmpMax: 3.4, driftFreqMin: 0.03, driftFreqMax: 0.09, parallaxFactor: 0.13 },
+];
+
 export class Sky {
-  constructor(starCounts = [3500, 2500, 1500]) {
+  constructor(starCounts = [2200, 1800, 1200, 700]) {
     this.group = new THREE.Group();
     this.group.name = 'sky';
     this.uniforms = { uTime: { value: 0 } };
 
-    this.dome = buildDome();
-    this.group.add(this.dome);
-
-    this.layers = [
-      buildStarLayer({ count: starCounts[0], radiusMin: 220, radiusMax: 280, sizeMin: 0.6, sizeMax: 1.6, brightMin: 0.25, brightMax: 0.6, speedMin: 0.3, speedMax: 0.9 }, this.uniforms),
-      buildStarLayer({ count: starCounts[1], radiusMin: 160, radiusMax: 220, sizeMin: 1.0, sizeMax: 2.2, brightMin: 0.4, brightMax: 0.8, speedMin: 0.4, speedMax: 1.2 }, this.uniforms),
-      buildStarLayer({ count: starCounts[2], radiusMin: 100, radiusMax: 160, sizeMin: 1.6, sizeMax: 3.2, brightMin: 0.55, brightMax: 1.0, speedMin: 0.5, speedMax: 1.6 }, this.uniforms),
-    ];
-    this.layers.forEach((l) => this.group.add(l));
-
     this.moon = buildMoon();
     this.group.add(this.moon);
 
-    this.nebulaWisps = [
-      buildNebulaWisp('109,94,240', 90),
-      buildNebulaWisp('34,211,238', 70),
-      buildNebulaWisp('232,121,249', 80),
-    ];
-    // Elevated above the horizon so the color wash reads as high atmosphere, not a ring of
-    // haze sitting at the edge of the hall — but kept ahead of the origin (negative z, the
-    // preview camera's forward direction) and within its narrow pitch range, rather than
-    // scattered behind where the fixed hero shot never turns to see them.
-    const wispPositions = [
-      [70, 60, -130], [-85, 45, -160], [15, 75, -110],
-    ];
-    this.nebulaWisps.forEach((w, i) => {
-      w.position.set(...wispPositions[i]);
-      this.group.add(w);
+    this.layers = LAYER_SPECS.map((spec, i) => {
+      const count = starCounts[i] ?? starCounts[starCounts.length - 1];
+      const points = buildStarLayer({ count, ...spec }, this.uniforms);
+      const holder = new THREE.Group();
+      holder.add(points);
+      holder.userData.parallaxFactor = spec.parallaxFactor;
+      this.group.add(holder);
+      return holder;
     });
 
     this.shootingStars = new ShootingStars(this.group);
-    this._driftSeed = this.nebulaWisps.map(() => Math.random() * Math.PI * 2);
+    this._camStart = null;
+    this._tmpCamDelta = new THREE.Vector3();
   }
 
-  update(dt, elapsed) {
+  // cameraPos is optional so callers that haven't been updated yet still work (no
+  // parallax, same as before) rather than throwing.
+  update(dt, elapsed, cameraPos) {
     this.uniforms.uTime.value = elapsed;
     this.group.rotation.y += THREE.MathUtils.degToRad(0.1) * dt;
     this.shootingStars.update(dt);
-    this.nebulaWisps.forEach((w, i) => {
-      const seed = this._driftSeed[i];
-      w.position.x += Math.sin(elapsed * 0.02 + seed) * 0.01;
-      w.position.y += Math.cos(elapsed * 0.015 + seed) * 0.006;
-    });
+
+    if (cameraPos) {
+      if (!this._camStart) this._camStart = cameraPos.clone();
+      this._tmpCamDelta.subVectors(cameraPos, this._camStart);
+      this.layers.forEach((holder) => {
+        const f = holder.userData.parallaxFactor;
+        holder.position.set(-this._tmpCamDelta.x * f, -this._tmpCamDelta.y * f * 0.4, -this._tmpCamDelta.z * f);
+      });
+    }
   }
 }

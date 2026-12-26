@@ -22,6 +22,10 @@ import { onLangChange } from '../ui/language.js';
 RectAreaLightUniformsLib.init();
 
 const EYE_HEIGHT = 1.6;
+// Was 10. See the camera.position.set() call below for why; exact value tuned and
+// measured against real renders (front, 3/4, and a mobile portrait aspect), not derived
+// from the FOV math alone.
+const LANDING_CAMERA_DISTANCE = 5;
 
 // Fullscreen is a nice-to-have for immersive mode, never load-bearing — a rejected
 // promise (permissions policy, no user-gesture in some embedding context, etc.) should
@@ -69,7 +73,10 @@ export class GalleryApp {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera = new THREE.PerspectiveCamera(62, w / h, 0.1, 420);
-    this.camera.position.set(0, EYE_HEIGHT, 10);
+    // Close enough that the logo reads as the landing page's focal point (~35-40% of
+    // viewport height — vertical FOV is fixed regardless of aspect, so this holds on
+    // mobile portrait too), while keeping its pedestal and some gallery depth in frame.
+    this.camera.position.set(0, EYE_HEIGHT, LANDING_CAMERA_DISTANCE);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     setupRenderer(this.renderer, this.tier);
@@ -158,10 +165,16 @@ export class GalleryApp {
     this.scene.add(dome.group);
     this.dome = dome;
 
-    // A dedicated studio-lighting environment for the logo specifically (see
+    // A dedicated studio-lighting environment for the classic logo specifically (see
     // studioEnv.js) — its glass/chrome needs a proper authored catch-light to reflect,
     // which the gallery itself (flat gray panels, mostly empty dark air) doesn't have.
-    this.studioEnvMap = createStudioEnvMap(this.renderer);
+    // Look 26 carries its own calibrated reflections and never reads this map (see
+    // LiquidLogo#setEnvMap, a deliberate no-op) — skipping the bake entirely on the
+    // common path (desktop, non-LOW tier) saves a real synchronous PMREM render this
+    // constructor otherwise did unconditionally before the logo was even picked.
+    this.studioEnvMap = wantsLiquidLogo({ tierName: this.tierName, isTouch: this.isTouch })
+      ? null
+      : createStudioEnvMap(this.renderer);
 
     const fx = createEffects(this.renderer, this.scene, this.camera, this.tier);
     this.composer = fx.composer;
@@ -233,6 +246,10 @@ export class GalleryApp {
 
   _installClassicLogo() {
     this._setColoredAccents(true);
+    // Skipped at construction time whenever the liquid logo was the plan (it never reads
+    // this map) — built lazily here for the one path that still needs it: a liquid-logo
+    // load failure falling back to this classic one after the fact.
+    if (!this.studioEnvMap) this.studioEnvMap = createStudioEnvMap(this.renderer);
     const logo = new Logo(this.renderer, this.logoAsset);
     this.logo = logo;
     this.scene.add(logo.group);
@@ -352,7 +369,7 @@ export class GalleryApp {
     const dt = Math.min(this.clock.getDelta(), 0.1);
     const elapsed = this.clock.elapsedTime;
 
-    this.sky.update(dt, elapsed);
+    this.sky.update(dt, elapsed, this.camera.position);
     if (this.logo?.mesh) this.logo.update(dt, elapsed);
 
     if (this.mode === 'immersive') {
