@@ -360,15 +360,32 @@ export function buildPanel(panel) {
     // reversed, no matter how far in front of the glass the content itself sat. A bare
     // panel wants that see-through glow for its own sake, but once there's real art on
     // it, the box needs to actually stop being transparent, not just dimmer.
-    transmission: hasArt ? 0.08 : 0.6,
-    roughness: 0.55,
+    // Also pulled down for the bare case (was 0.6) — this much light scattering straight
+    // through the whole box, on top of the emissive glow, was most of what read as a
+    // milky/backlit sign rather than glass: real glass passes a clear image through, it
+    // doesn't glow translucently from within.
+    transmission: hasArt ? 0.08 : 0.35,
+    // A sharper base coat than before (was 0.55) plus a separate, even glossier clearcoat
+    // layer on top — real glass shows two things at once: a soft frosted scatter underneath
+    // and a hard, mirror-like top surface that carries the room/sky's actual reflections.
+    // One roughness value alone read as flat plastic once the emissive glow (below) stopped
+    // drowning it out.
+    roughness: 0.16,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 1.7,
     thickness: 0.1,
     ior: 1.45,
     emissive: 0xfffaf3,
-    // Same reasoning: the same brightness right behind an admin's photo/video competes
-    // with it — the bloom and tone-mapping pipeline (see effects.js) washes out the art
-    // sitting in front, reading as faded even though its own material is fully opaque.
-    emissiveIntensity: hasArt ? 0.45 : 1.2,
+    // Was 1.2 for a bare panel — bright enough to blow out as flat bloomed white, burying
+    // every reflection the clearcoat above is meant to show. Lowered so the edge-pooled
+    // glow (edgeGlowTexture) still reads as light coming from inside/below the glass
+    // without erasing the specular highlights that actually sell it as glass.
+    // Same reasoning as before for the art case: the same brightness right behind an
+    // admin's photo/video competes with it — the bloom and tone-mapping pipeline (see
+    // effects.js) washes out the art sitting in front, reading as faded even though its
+    // own material is fully opaque.
+    emissiveIntensity: hasArt ? 0.45 : 0.3,
     emissiveMap: edgeGlowTexture(),
     transparent: true,
     opacity: 0.92,

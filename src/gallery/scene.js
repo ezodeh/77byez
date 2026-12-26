@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { Sky } from './stars.js';
 import { createFloor } from './floor.js';
 import { createDome } from './dome.js';
 import { createStudioEnvMap } from './studioEnv.js';
+import { createGalleryEnvMap } from './galleryEnv.js';
 import { Logo } from './logo.js';
 import { LiquidLogo, LOGO_LAYER, wantsLiquidLogo } from './liquidLogo.js';
 import { buildLayout } from './layout.js';
@@ -156,9 +156,11 @@ export class GalleryApp {
       this.scene.add(shadowCatcher);
     }
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    // A neutral, gallery-track-lighting environment (see galleryEnv.js) — the generic
+    // RoomEnvironment preset (a few plain box walls) had nothing bright or shaped enough
+    // in it for the panels' glass to catch a real highlight from, which is why only the
+    // logo (lit by its own dedicated shader/env) read as actual glass.
+    this.envMap = createGalleryEnvMap(this.renderer);
     this.scene.environment = this.envMap;
 
     const dome = createDome(this.envMap);
@@ -268,9 +270,9 @@ export class GalleryApp {
   enterImmersive() {
     if (!this.immersiveControls && !this.mobileControls) return;
     if (this.mode === 'immersive') return; // already active, or a lock request is in flight
-    this.container.classList.add('is-immersive');
 
     if (this.isTouch) {
+      this.container.classList.add('is-immersive');
       requestFullscreenSafely(this.container);
       this.mode = 'immersive';
       this.mobileControls.syncLookFromCamera();
@@ -283,6 +285,12 @@ export class GalleryApp {
       // refused (browsers cool down right after an ESC-driven exit), mode was already
       // 'immersive' and the Enter-Gallery button stayed hidden with nothing listening.
       //
+      // The 'is-immersive' class (hides the cursor over the viewport) must wait for that
+      // same confirmation — adding it here unconditionally left the cursor invisible and
+      // the Enter-Gallery button still showing (but doing nothing) whenever a lock request
+      // silently stalled instead of firing 'lock' or 'pointerlockerror': nothing the visitor
+      // could do looked like it worked, with no way out short of a refresh.
+      //
       // Requesting pointer lock only after the fullscreen promise settles (rather than
       // firing both in the same click) matters: some browsers reject a pointer-lock
       // request made while a fullscreen transition is still in flight, since entering
@@ -290,16 +298,30 @@ export class GalleryApp {
       // together meant the very first click often got fullscreen but not the lock —
       // reading as "click again to actually enter."
       this.immersiveControls.resume();
-      requestFullscreenSafely(this.container).then(() => this.immersiveControls.lock());
+      clearTimeout(this._lockTimeout);
+      requestFullscreenSafely(this.container).then(() => {
+        this.immersiveControls.lock();
+        // Some browsers silently drop a pointer-lock request — neither 'lock' nor
+        // 'pointerlockerror' ever fires — leaving the UI waiting forever with no visible
+        // feedback. Treat a request that hasn't resolved either way within a few seconds
+        // as failed, so the visitor gets back a working Enter-Gallery button instead of a
+        // page that looks stuck.
+        this._lockTimeout = setTimeout(() => {
+          if (this.mode !== 'immersive') this._onDesktopLockFailed();
+        }, 4000);
+      });
     }
   }
 
   _onDesktopLockSuccess() {
+    clearTimeout(this._lockTimeout);
     this.mode = 'immersive';
+    this.container.classList.add('is-immersive');
     this.onImmersiveEnter && this.onImmersiveEnter();
   }
 
   _onDesktopLockFailed() {
+    clearTimeout(this._lockTimeout);
     this.container.classList.remove('is-immersive');
     this.immersiveControls.pause();
     exitFullscreenSafely();
@@ -308,6 +330,7 @@ export class GalleryApp {
 
   exitImmersive() {
     if (this.mode !== 'immersive') return;
+    clearTimeout(this._lockTimeout);
     this.mode = 'preview';
     this.container.classList.remove('is-immersive');
     if (this.isTouch) this.mobileControls?.setEnabled(false);

@@ -45,7 +45,7 @@ const STAR_FRAG = /* glsl */`
     float d = length(uv) * 2.0;
     float core = smoothstep(1.0, 0.0, d);
     core = pow(core, 2.2);
-    float twinkle = 0.72 + 0.28 * sin(uTime * vSpeed + vPhase);
+    float twinkle = 0.88 + 0.12 * sin(uTime * vSpeed + vPhase);
     float alpha = core * vBrightness * twinkle;
     gl_FragColor = vec4(vec3(1.0), alpha);
   }
@@ -198,7 +198,7 @@ class ShootingStars {
       THREE.MathUtils.randFloatSpread(200) - 60
     );
     const dir = new THREE.Vector3(THREE.MathUtils.randFloatSpread(1), -0.4 - Math.random()*0.3, THREE.MathUtils.randFloatSpread(1)).normalize();
-    const length = THREE.MathUtils.randFloat(14, 24);
+    const length = THREE.MathUtils.randFloat(8, 15);
     const end = start.clone().addScaledVector(dir, length);
 
     const positions = new Float32Array([start.x, start.y, start.z, end.x, end.y, end.z]);
@@ -221,7 +221,8 @@ class ShootingStars {
       const s = this.active[i];
       s.life += dt;
       const t = s.life / s.duration;
-      s.line.material.opacity = t < 0.5 ? t * 2 : (1 - t) * 2;
+      const ramp = t < 0.5 ? t * 2 : (1 - t) * 2;
+      s.line.material.opacity = ramp * 0.55; // real meteors are a quick, faint flick — not a bold bright line
       if (t >= 1) {
         this.group.remove(s.line);
         s.line.geometry.dispose();
