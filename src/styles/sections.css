@@ -275,10 +275,20 @@
 }
 .contact-form button { align-self: flex-start; }
 .hp-field {
+  /* Was `left: -9999px` — a physical offset that, with no positioned ancestor between
+     this field and <html>, became the page's containing block and set the whole
+     document's scrollWidth to ~9999px wherever this form appears. Browsers then expand
+     the mobile layout viewport to fit that width, scaling and offsetting every other
+     element (the hero's Enter-Gallery button included) well off where a visitor actually
+     taps. `clip` hides it just as completely without an absolute coordinate that can blow
+     out the scrollable area, matching the .visually-hidden pattern already used above. */
   position: absolute !important;
   width: 1px; height: 1px;
+  padding: 0; margin: -1px;
   opacity: 0; pointer-events: none;
-  left: -9999px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 .contact-form__status {
   font-size: .82rem;

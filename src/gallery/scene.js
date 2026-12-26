@@ -313,6 +313,18 @@ export class GalleryApp {
     if (this.isTouch) this.mobileControls?.setEnabled(false);
     else this.immersiveControls?.pause();
     exitFullscreenSafely();
+    // Walking around in immersive mode moves the camera; preview mode only ever
+    // re-centers rotation (see PreviewControls' idle sway/recenter), so without this the
+    // hero view was left wherever the visitor last stood instead of back on the logo.
+    this.camera.position.set(0, EYE_HEIGHT, LANDING_CAMERA_DISTANCE);
+    if (this.previewControls) {
+      this.previewControls.yaw = 0;
+      this.previewControls.pitch = 0;
+      this.previewControls.targetYaw = 0;
+      this.previewControls.targetPitch = 0;
+      this.previewControls.swayPhase = 0;
+      this.previewControls.idleTimer = 0;
+    }
     this.onImmersiveExit && this.onImmersiveExit();
   }
 
