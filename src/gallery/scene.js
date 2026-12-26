@@ -6,6 +6,7 @@ import { createFloor } from './floor.js';
 import { createDome } from './dome.js';
 import { createStudioEnvMap } from './studioEnv.js';
 import { Logo } from './logo.js';
+import { LiquidLogo, LOGO_LAYER, wantsLiquidLogo } from './liquidLogo.js';
 import { buildLayout } from './layout.js';
 import { buildPanels } from '../data/model.js';
 import { createEffects, setupRenderer } from './effects.js';
@@ -104,10 +105,11 @@ export class GalleryApp {
       { color: 0xe879f9, intensity: 2.5, pos: [2.2, 0.8, -1.2] }, // weak pink/violet, back-side
       { color: 0xffffff, intensity: 9, pos: [0.4, 2.6, 2.6] },    // small, intense — sharp secondary highlight
     ];
-    accentLights.forEach(({ color, intensity, pos }) => {
+    this.logoAccents = accentLights.map(({ color, intensity, pos }) => {
       const light = new THREE.PointLight(color, intensity, 6, 2);
       light.position.set(...pos);
       this.scene.add(light);
+      return light;
     });
 
     // A floating object with no shadow under it is one of the clearest "this isn't real"
@@ -177,12 +179,7 @@ export class GalleryApp {
     this.data = data;
     applyTheme(data.site.theme, this.sky);
 
-    this.logo = new Logo(this.renderer, this.logoAsset);
-    this.scene.add(this.logo.group);
-    this.logo.ready.then(() => {
-      this.logo.setEnvMap(this.studioEnvMap);
-      if (this.logo.mesh) this.logo.mesh.castShadow = true;
-    });
+    this._installLogo();
 
     const panels = buildPanels(data.works);
     this.panels = panels;
@@ -210,6 +207,45 @@ export class GalleryApp {
       });
       this.immersiveControls.pause();
     }
+  }
+
+  // The liquid crystal logo where the device can run it, the classic one everywhere else
+  // and whenever the liquid one fails to load.
+  _installLogo() {
+    if (!wantsLiquidLogo(this)) {
+      this._installClassicLogo();
+      return;
+    }
+    const liquid = new LiquidLogo(this.renderer);
+    this.logo = liquid;
+    this.scene.add(liquid.group);
+    this.camera.layers.enable(LOGO_LAYER);
+    // The coloured accents exist for the classic logo's reflections. The liquid one lights
+    // itself, and here they would only leave coloured spots on the pedestal.
+    this._setColoredAccents(false);
+    liquid.ready.catch((err) => {
+      console.warn('[logo] liquid logo unavailable, using the classic one:', err);
+      this.scene.remove(liquid.group);
+      liquid.dispose();
+      this._installClassicLogo();
+    });
+  }
+
+  _installClassicLogo() {
+    this._setColoredAccents(true);
+    const logo = new Logo(this.renderer, this.logoAsset);
+    this.logo = logo;
+    this.scene.add(logo.group);
+    logo.ready.then(() => {
+      logo.setEnvMap(this.studioEnvMap);
+      if (logo.mesh) logo.mesh.castShadow = true;
+    });
+  }
+
+  _setColoredAccents(on) {
+    this.logoAccents.forEach((light) => {
+      if (light.color.r !== light.color.g || light.color.g !== light.color.b) light.visible = on;
+    });
   }
 
   enterImmersive() {
@@ -352,6 +388,7 @@ export class GalleryApp {
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('fullscreenchange', this._onFsChange);
     document.removeEventListener('webkitfullscreenchange', this._onFsChange);
+    this.logo?.dispose?.();
     this.previewControls.dispose();
     this.immersiveControls?.dispose();
     this.mobileControls?.dispose();

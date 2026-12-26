@@ -28,7 +28,8 @@ const VignetteShader = {
       vec2 uv = (vUv - 0.5) * offset;
       float vig = 1.0 - dot(uv, uv);
       vig = clamp(pow(vig, darkness), 0.0, 1.0);
-      gl_FragColor = vec4(texel.rgb * vig, texel.a);
+      // Alpha is only a "keep out of bloom" mark until here (see keepLogoOutOfBloom); the page needs an opaque picture.
+      gl_FragColor = vec4(texel.rgb * vig, 1.0);
     }
   `,
 };
@@ -48,6 +49,23 @@ export function setupRenderer(renderer, tier = {}) {
   }
 }
 
+// The liquid logo writes alpha 0, everything else in the scene ends up at 1. Bloom skips
+// whatever is marked that way, so the logo never glows past its own outline while the
+// rest of the gallery blooms exactly as before.
+function keepLogoOutOfBloom(bloomPass) {
+  const mat = bloomPass.materialHighPassFilter;
+  if (!mat || !/void\s+main\s*\(\s*\)/.test(mat.fragmentShader)) {
+    console.error('[effects] UnrealBloomPass has changed: the logo is not kept out of bloom');
+    return;
+  }
+  mat.fragmentShader = `${mat.fragmentShader.replace(/void\s+main\s*\(\s*\)/, 'void brightParts()')}
+    void main() {
+      brightParts();
+      gl_FragColor.rgb *= step(0.999, texture2D(tDiffuse, vUv).a);
+    }`;
+  mat.needsUpdate = true;
+}
+
 export function createEffects(renderer, scene, camera, tier = {}) {
   const size = new THREE.Vector2(window.innerWidth, window.innerHeight);
   const renderTarget = new THREE.WebGLRenderTarget(size.x, size.y, {
@@ -60,6 +78,7 @@ export function createEffects(renderer, scene, camera, tier = {}) {
   let bloomPass = null;
   if (tier.bloom !== false) {
     bloomPass = new UnrealBloomPass(size, 0.38, 0.25, 0.85);
+    keepLogoOutOfBloom(bloomPass);
     composer.addPass(bloomPass);
   }
 
