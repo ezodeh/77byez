@@ -416,14 +416,21 @@ export function buildPanel(panel) {
     // drowning it out.
     roughness: 0.16,
     clearcoat: 0.85,
-    clearcoatRoughness: 0.06,
+    // Softened from 0.06 — that sharp a coat threw a near-mirror highlight once the floor
+    // behind it actually had something to reflect, reading as harder and more literal
+    // than real gallery glass. A blurrier clearcoat spreads the same highlight out instead
+    // of pinpointing it.
+    clearcoatRoughness: 0.16,
     // Perfectly flat glass reads as plastic once there's a real highlight to catch —
     // actual float glass always has a very slight large-scale roll, which is what breaks a
     // highlight into the softer, organic sheen that sells it as glass. Scale kept tiny so
     // it reads as a subtle ripple, not a visible bump pattern.
     clearcoatNormalMap: glassNormalTexture(),
     clearcoatNormalScale: new THREE.Vector2(0.12, 0.12),
-    envMapIntensity: 1.7,
+    // Pulled back from 1.7 alongside the roughness increase above — otherwise the blurrier
+    // coat just spreads the same overly strong reflection over a wider area instead of
+    // actually reading as weaker.
+    envMapIntensity: 1.3,
     thickness: 0.1,
     ior: 1.45,
     emissive: 0xfffaf3,

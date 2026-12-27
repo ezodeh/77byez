@@ -47,7 +47,9 @@ function buildEdgeFadeTexture() {
 
 // Under-sampling the reflection render target and letting linear filtering upscale it
 // is a cheap way to turn a crisp mirror into a soft, hazy one instead — no blur pass needed.
-const REFLECTION_HAZE_SCALE = 0.4;
+// Lowered from 0.4: the crisper version read as too sharp/literal a mirror once it was
+// actually showing the logo and panels, rather than a soft ambient gleam on the floor.
+const REFLECTION_HAZE_SCALE = 0.22;
 
 export function createFloor(tier = {}, { extraLayers = [] } = {}) {
   const group = new THREE.Group();
@@ -67,8 +69,11 @@ export function createFloor(tier = {}, { extraLayers = [] } = {}) {
       // points) were ever visibly reflecting: the panels and logo are plenty bright
       // on-screen but not bright ENOUGH, as RGB values, to survive that math. A lighter
       // (but still dark/moody) tint lets mid-brightness content like the panels actually
-      // show up instead of only the most extreme highlights.
-      color: 0x30343d,
+      // show up instead of only the most extreme highlights. Pulled back down from
+      // 0x30343d, which — now that the logo/panels are actually visible in it — read as
+      // too strong and literal a mirror for a floor that's meant to gleam, not duplicate
+      // the scene above it.
+      color: 0x1c1e25,
       textureWidth: Math.max(256, Math.round(window.innerWidth * scale * dpr)),
       textureHeight: Math.max(256, Math.round(window.innerHeight * scale * dpr)),
       clipBias: 0.003,

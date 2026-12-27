@@ -11,14 +11,19 @@ const TARGET_HEIGHT = 2.2;
 // so no colour lands on the floor around the logo.
 export const LOGO_LAYER = 1;
 
-// Phones and tablets keep the classic logo until the liquid one has been measured on real
-// ones. To allow them, remove the isTouch test. ?logo=liquid and ?logo=classic override both.
-export function wantsLiquidLogo({ tierName, isTouch }) {
+// Used to also require !isTouch — phones and tablets kept the classic logo regardless of
+// tier, since the liquid one's ray-marched shader had never been measured on real mobile
+// GPUs. Now gated the same way as desktop: the tierName check already exists specifically
+// to exclude underpowered devices, touch or not, so a separate blanket touch exclusion on
+// top of it was just giving touch devices a worse experience than an equally-weak laptop
+// would get. ?logo=liquid and ?logo=classic still override everything below, for a manual
+// fallback if a specific real device turns out not to cope.
+export function wantsLiquidLogo({ tierName }) {
   const forced = new URLSearchParams(window.location.search).get('logo');
   if (forced === 'classic') return false;
   if (typeof DecompressionStream === 'undefined') return false;
   if (forced === 'liquid') return true;
-  return tierName !== 'LOW' && !isTouch;
+  return tierName !== 'LOW';
 }
 
 /* The coloured pool that the site draws on the floor under the logo is left out here on purpose: nothing may show around the logo.

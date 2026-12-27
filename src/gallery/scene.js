@@ -27,18 +27,33 @@ const EYE_HEIGHT = 1.6;
 // from the FOV math alone.
 const LANDING_CAMERA_DISTANCE = 5;
 
-// Immersive mode used to also request real OS Fullscreen on the viewport element. That
-// turned out to actively work against the experience rather than enhance it: a genuinely
-// fullscreened element gets special browser-level stacking/rendering that overrides
-// normal CSS z-index for anything outside its own subtree — and #popup-root and the
-// exit button both live outside #gallery-viewport (they're built once in the page's
-// static markup, not re-parented per mode). That's what made opening a popup feel like
-// it broke out of the gallery, and separately made the exit button's click target
-// unreachable (its z-index comparison against the fullscreened viewport simply didn't
-// apply the way authored CSS says it should). The hero section already fills the full
-// viewport height on its own (100svh), and pointer lock alone delivers the "locked
-// mouse-look" feel this mode is actually for, so real Fullscreen added a fragile,
-// unnecessary layer on top of both.
+// Real OS Fullscreen was dropped for one round, then brought back: without it, the
+// browser chrome (address bar, especially on mobile) stays on screen and the experience
+// reads as noticeably less immersive — pointer lock's "locked mouse-look" covers the
+// mouse-capture half of what this mode is for, not the actual fullscreen half.
+//
+// The thing that made it worth dropping in the first place was real: a genuinely
+// fullscreened element gets special browser-level stacking that overrides normal CSS
+// z-index for anything outside its own subtree. #gallery-mobile-exit is already a child
+// of #hero, so that was never actually the exit button's problem; #popup-root is a static
+// child of <body> in the page markup, so it WAS outside the subtree whenever
+// #gallery-viewport itself (not #hero) was the element getting fullscreened. Fullscreening
+// #hero instead — it already contains the exit button — and moving #popup-root into #hero
+// for the duration of immersive mode (see _moveInto/_restorePopupRoot below) keeps
+// everything that needs to render on top inside the fullscreened subtree, without having
+// to give up Fullscreen altogether. The actual popup-breaks-immersion bug was never really
+// about fullscreenchange at all — it was pause() firing the same native 'unlock' event ESC
+// does (see the suppression flag in controls.js), which has nothing to do with Fullscreen
+// and stays fixed regardless of it.
+function requestFullscreenSafely(el) {
+  const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+  return p ? p.catch(() => {}) : Promise.resolve();
+}
+function exitFullscreenSafely() {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
+  const p = (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  p?.catch?.(() => {});
+}
 
 // Orchestrates the whole 3D gallery: sky, floor, logo, panel/lectern layout, both
 // control schemes, post-processing and the render loop. One instance is shared
@@ -51,6 +66,10 @@ export class GalleryApp {
     this.logoAsset = logoAsset || { type: 'placeholder', url: '' };
     this.isTouch = isTouchDevice();
     if (this.isTouch) this.container.classList.add('is-touch-ui');
+    // The Fullscreen target: #hero, not #gallery-viewport (this.container) — see the
+    // comment above requestFullscreenSafely() for why that distinction matters.
+    this.heroEl = container.closest('.hero') || container.parentElement;
+    this.popupRootEl = document.getElementById('popup-root');
 
     this.clock = new THREE.Clock();
     this.mode = 'preview';
@@ -59,6 +78,7 @@ export class GalleryApp {
 
     this._buildCore();
     this._bindResize();
+    this._bindFullscreen();
   }
 
   _buildCore() {
@@ -269,6 +289,8 @@ export class GalleryApp {
     if (this.isTouch) {
       this.container.classList.add('is-immersive');
       this.mode = 'immersive';
+      this._moveInto(this.popupRootEl, this.heroEl);
+      requestFullscreenSafely(this.heroEl);
       this.mobileControls.syncLookFromCamera();
       this.mobileControls.setEnabled(true);
       this.onImmersiveEnter && this.onImmersiveEnter();
@@ -292,7 +314,11 @@ export class GalleryApp {
       // left and was silently refused).
       this.immersiveControls.resume();
       clearTimeout(this._lockTimeout);
+      this._moveInto(this.popupRootEl, this.heroEl);
       this.immersiveControls.lock();
+      // Fired in parallel with lock(), same as before — never awaited/sequenced ahead of
+      // it, for the same transient-activation reason documented just above.
+      requestFullscreenSafely(this.heroEl);
       // Some browsers silently drop a pointer-lock request — neither 'lock' nor
       // 'pointerlockerror' ever fires — leaving the UI waiting forever with no visible
       // feedback. Treat a request that hasn't resolved either way within a few seconds
@@ -315,6 +341,8 @@ export class GalleryApp {
     clearTimeout(this._lockTimeout);
     this.container.classList.remove('is-immersive');
     this.immersiveControls.pause();
+    exitFullscreenSafely();
+    this._restorePopupRoot();
     this.onImmersiveExit && this.onImmersiveExit();
   }
 
@@ -325,6 +353,8 @@ export class GalleryApp {
     this.container.classList.remove('is-immersive');
     if (this.isTouch) this.mobileControls?.setEnabled(false);
     else this.immersiveControls?.pause();
+    exitFullscreenSafely();
+    this._restorePopupRoot();
     // Walking around in immersive mode moves the camera; preview mode only ever
     // re-centers rotation (see PreviewControls' idle sway/recenter), so without this the
     // hero view was left wherever the visitor last stood instead of back on the logo.
@@ -340,12 +370,34 @@ export class GalleryApp {
     this.onImmersiveExit && this.onImmersiveExit();
   }
 
-  // Immersive mode no longer requests real OS Fullscreen at all (see the comment above
-  // enterImmersive() for why) — it used to also carry a fullscreenchange listener here
-  // that force-exited the moment fullscreen dropped for any reason, which is what made
-  // opening a panel's popup feel like it broke out of the gallery in the first place.
-  // Pointer lock's own 'unlock' event (see controls.js) already does leave-detection
-  // correctly on its own, since ESC reliably unlocks it.
+  // Catches fullscreen being lost through something other than our own exitImmersive()
+  // call — the OS's own fullscreen toggle, a browser shortcut, etc. Does NOT fire (and
+  // can't conflict with) pause()'s popup handling: pause() only ever releases pointer
+  // lock, never Fullscreen, specifically so a popup can't trip this listener.
+  _bindFullscreen() {
+    this._onFsChange = () => {
+      const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!inFs && this.mode === 'immersive') this.exitImmersive();
+    };
+    document.addEventListener('fullscreenchange', this._onFsChange);
+    document.addEventListener('webkitfullscreenchange', this._onFsChange);
+  }
+
+  _moveInto(el, newParent) {
+    if (!el || !newParent || el.parentElement === newParent) return;
+    newParent.appendChild(el);
+  }
+
+  // #popup-root's only other position is as the last child of <body> (see index.html) —
+  // appendChild there puts it straight back, no sibling bookkeeping needed. Safe to call
+  // even if a popup happens to be open at the exact moment of the move: appendChild
+  // relocates the existing node (and whatever popup.js has rendered inside it) rather than
+  // recreating it, so nothing resets.
+  _restorePopupRoot() {
+    if (this.popupRootEl && this.popupRootEl.parentElement !== document.body) {
+      document.body.appendChild(this.popupRootEl);
+    }
+  }
 
   // Lets the popup open its "growing out of the glass panel" animation from the exact
   // screen point of the lectern that was activated, instead of a generic centered modal —
@@ -425,6 +477,8 @@ export class GalleryApp {
   dispose() {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this._onResize);
+    document.removeEventListener('fullscreenchange', this._onFsChange);
+    document.removeEventListener('webkitfullscreenchange', this._onFsChange);
     this.logo?.dispose?.();
     this.previewControls.dispose();
     this.immersiveControls?.dispose();

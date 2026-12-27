@@ -34,20 +34,13 @@ export function preloadLiquidAssets() {
   return cached;
 }
 
-// Same check as controlsMobile.js's isTouchDevice(), duplicated rather than imported:
-// that module pulls in three.js, which main.js otherwise defers behind a dynamic
-// import until after the WebGL check, specifically so a visitor who fails it never
-// pays for three.js at all — importing it here just for this one flag would undo that.
-function isTouchDevice() {
-  return 'ontouchstart' in window || navigator.maxTouchPoints > 0 ||
-    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-}
-
 // Cheap, synchronous, data-independent signal for whether it's worth starting the
 // fetch this early, before site.json (and so the real tier/logoAsset config) has
-// loaded: the two things that unconditionally rule the liquid logo out regardless of
+// loaded: the one thing that unconditionally rules the liquid logo out regardless of
 // what site.json later says. A wrong guess here (e.g. site.json overrides the tier to
-// LOW) only wastes some bandwidth, never breaks correctness.
+// LOW) only wastes some bandwidth, never breaks correctness. Touch devices used to be
+// excluded here too, to match the same exclusion in liquidLogo.js's wantsLiquidLogo() —
+// removed from both together, see that file's comment for why.
 export function shouldPreloadLiquidAssets() {
-  return !isTouchDevice() && typeof DecompressionStream !== 'undefined';
+  return typeof DecompressionStream !== 'undefined';
 }

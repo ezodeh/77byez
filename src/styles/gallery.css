@@ -7,7 +7,12 @@
   cursor: grab;
 }
 .gallery-viewport:active { cursor: grabbing; }
-.gallery-viewport.is-immersive { cursor: none; }
+/* Keyed to .is-locked (set by controls.js on real pointer-lock success/release), not
+   .is-immersive: the cursor must come back the moment lock is released for any reason —
+   including a popup pausing it — not stay hidden for the whole immersive session. Scoped
+   to the canvas itself rather than inherited from .gallery-viewport, since that's the
+   element controls.js actually toggles the class on. */
+.gallery-canvas.is-locked { cursor: none; }
 
 .gallery-canvas {
   display: block;
