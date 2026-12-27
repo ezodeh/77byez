@@ -762,3 +762,25 @@ export function buildLecternPageGroup(width, depthZ, thickness, hasArt, intensit
   group.userData.coverTopY = coverTopY;
   return group;
 }
+
+// --- Production integration: restyle the lectern's existing "page" base material only ---
+// Ez asked the reading surface to share the panel's "milky opal" material family. The real
+// lecterns.js has four different topContent variants (buildPageTop, buildBookTop,
+// buildImageTop, buildTextTop), each building its own small base mesh plus real admin
+// content layered on top (an uploaded photo, typed text, or a placeholder). Swapping the
+// whole mesh/content system for the two-layer backing+cover glass (as the test harness did
+// with fake demo content) would risk the real admin photo/text rendering behind a
+// transmissive cover, or losing the content pipeline (refreshText, image uploads)
+// entirely — too invasive for "same material family" on a page that still needs to show
+// real, specific content clearly.
+// The narrower, safer fix: buildPageTop and buildTextTop already use a plain light "page"
+// base (0xf4f1ea, flat emissive) that IS meant to read as a glowing surface, same role as
+// a bare/title-only panel — give that one specific case the real C5.2 backing material
+// (same cloud emissiveMap, same tunable intensityScale) instead of its own flat material,
+// leaving its real text-plane children exactly where they are. buildBookTop's dark cover
+// and buildImageTop's dark photo-backing are deliberately NOT touched here — they're
+// supposed to read as a closed book / a photo mount, not a glowing page, and restyling them
+// risks washing out the actual photo content sitting on top.
+export function buildLecternPageSurfaceMaterial(intensityScale = 1) {
+  return buildC5BackingMaterial(false, intensityScale);
+}
