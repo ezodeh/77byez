@@ -141,6 +141,13 @@ function buildDoor() {
   // gallery lighting happens to be nearby. The same texture doubles as `map` purely so its
   // alpha channel can cut the plate out to its rounded silhouette (emissiveMap ignores
   // alpha; a transparent base `map` is what Three.js actually keys opacity off of).
+  // side:DoubleSide: a flat emissive plane is still a flat emissive plane — foreshortened
+  // to nearly nothing once a visitor isn't standing close to dead-on to it, exactly like a
+  // real sign flush with a door face would be. A visitor walking the gallery's own panel
+  // rows, rather than straight down the radial line to a door, can end up well outside
+  // that narrow cone with nothing readable to catch their eye at all (confirmed: at a 45°
+  // approach the front sign and even most of the door itself compresses to a near-invisible
+  // sliver). Double-siding this one at least removes the "wrong side" half of that problem.
   const exitTex = exitSignTexture();
   const labelMat = new THREE.MeshStandardMaterial({
     color: 0x000000,
@@ -151,11 +158,22 @@ function buildDoor() {
     emissiveMap: exitTex,
     emissiveIntensity: 2.4,
     transparent: true,
+    side: THREE.DoubleSide,
   });
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.27), labelMat);
+  const SIGN_W = 0.74, SIGN_H = 0.32;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
   label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, -(DOOR_THICKNESS / 2 + 0.005));
   label.rotation.y = Math.PI;
   hinge.add(label);
+
+  // A second, identical sign mounted at 90° off the door's own edge — a real "flag" exit
+  // sign projecting out from the frame rather than flush with the door, exactly so it stays
+  // readable from along the hall (perpendicular to the door's face), not only from directly
+  // in front of it. Shares the same material/texture; only its placement differs.
+  const flagLabel = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
+  flagLabel.position.set(DOOR_WIDTH + FRAME_MARGIN + 0.01, DOOR_HEIGHT * 0.84, 0);
+  flagLabel.rotation.y = Math.PI / 2;
+  hinge.add(flagLabel);
 
   group.userData.hinge = hinge;
   group.userData.opening = false;
