@@ -167,7 +167,7 @@ function buildDoor() {
   // hall. 0 here points the correctly-reading face back into the hall instead, where a
   // visitor approaching the door actually is. DoubleSide itself is still worth keeping — it
   // means the far/outside approach at least shows *something* bright rather than nothing.
-  const SIGN_W = 0.74, SIGN_H = 0.32;
+  const SIGN_W = 0.86, SIGN_H = 0.37;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
   label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, -(DOOR_THICKNESS / 2 + 0.005));
   label.rotation.y = 0;
@@ -177,8 +177,15 @@ function buildDoor() {
   // sign projecting out from the frame rather than flush with the door, exactly so it stays
   // readable from along the hall (perpendicular to the door's face), not only from directly
   // in front of it. Shares the same material/texture; only its placement differs.
+  // Reported as unreadable from the hall side. That turned out not to be a rotation problem
+  // at all (a rotation flip was tried first and made no real difference) — a raycast from
+  // each of this plane's two normal directions back toward its own center found a solid
+  // blocker just 0.124 units out on one side and nothing on the other: at the previous
+  // clearance (+0.01 past the frame's own edge) the frame box itself was in the sign's own
+  // line of sight from the hall side, regardless of which way its texture faced. Pushed out
+  // to a real clearance (+0.2) so neither direction's view clips the frame.
   const flagLabel = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  flagLabel.position.set(DOOR_WIDTH + FRAME_MARGIN + 0.01, DOOR_HEIGHT * 0.84, 0);
+  flagLabel.position.set(DOOR_WIDTH + FRAME_MARGIN + 0.2, DOOR_HEIGHT * 0.84, 0);
   flagLabel.rotation.y = Math.PI / 2;
   hinge.add(flagLabel);
 
