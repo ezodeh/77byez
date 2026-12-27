@@ -365,21 +365,26 @@ export function buildPanelHaze(width, height) {
 // the cover's transmission ray has nowhere to land but the backing's own even glow,
 // structurally the same reason this architecture couldn't show the floor through it back
 // when it was first tried, just carried through more carefully calibrated this time.
-export function buildC5BackingMaterial(hasArt) {
+// C5.1: Ez approved the architecture (two-layer, both isolation tests clean) but rejected
+// the look — "too grey and underlit" next to the milky-white luminous references. `scale`
+// lets the comparison test +25/+50/+75% over the C5 baseline (1.0) without the baseline
+// itself drifting out from under callers (buildLecternPageGroup, buildC5Group) that don't
+// pass it.
+export function buildC5BackingMaterial(hasArt, scale = 1) {
   return new THREE.MeshPhysicalMaterial({
-    color: 0xf5f4f1,
+    color: 0xf7f6f3,
     metalness: 0,
-    roughness: 0.6,
+    roughness: 0.52,
     transmission: 0,
     transparent: false,
     opacity: 1,
     clearcoat: 0.15,
     clearcoatRoughness: 0.4,
-    emissive: 0xf5f4f1,
+    emissive: 0xf7f6f3,
     emissiveMap: subtleCloudTexture(),
     // Lower than C4's backing-equivalent values: the cover in front adds some of its own
     // transmitted brightness on top, so the backing alone doesn't need to carry it all.
-    emissiveIntensity: hasArt ? 0.8 : 0.58,
+    emissiveIntensity: (hasArt ? 0.8 : 0.58) * scale,
   });
 }
 
@@ -399,13 +404,13 @@ export function buildC5CoverMaterial() {
 
 const C5_COVER_GAP = 0.025;
 
-export function buildC5Group(width, height, depth, hasArt) {
+export function buildC5Group(width, height, depth, hasArt, intensityScale = 1) {
   const group = new THREE.Group();
   const backingDepth = depth * 0.7;
   const backingGeo = new RoundedBoxGeometry(
     width * 0.97, height * 0.97, backingDepth, EDGE_SEGMENTS, bevelRadius(width, height, backingDepth) * 0.8,
   );
-  const backing = new THREE.Mesh(backingGeo, buildC5BackingMaterial(hasArt));
+  const backing = new THREE.Mesh(backingGeo, buildC5BackingMaterial(hasArt, intensityScale));
   backing.position.z = -(depth - backingDepth) / 2 - C5_COVER_GAP / 2;
   group.add(backing);
 
@@ -455,17 +460,38 @@ function subtleCloudTexture() {
 // highlight to travel along, so there was nothing to distinguish "frame" from "shadow".
 // Widened, given an actual rounded bevel (same RoundedBoxGeometry technique as the glass),
 // and lightened both tone options enough that they read as metal rather than void.
-const FRAME_WIDTH_V2 = 0.038;
-const FRAME_BEVEL = 0.006;
+// C5.1: Ez read the frame as a vignette — a dark gradient blending into the glass — rather
+// than distinct metal geometry. Flush-mounting the frame right against the glass edge, at
+// close to the same depth, was the cause: nothing told the eye "this is a separate object"
+// except a colour change, and against the now-much-brighter diffuser a mid-grey frame reads
+// as a shadow more than a material. Two real fixes, not just a brighter frame colour: a
+// visible reveal (a true physical gap between glass and frame, the way actual museum
+// casework always has one, so there's a hard dark line unambiguously separating them) and
+// pushing the frame proud of the glass's own front face (it sits in front, not flush),
+// so its bevel catches light the glass's own surface doesn't.
+const FRAME_WIDTH_V2 = 0.04;
+const FRAME_BEVEL = 0.009;
+const FRAME_REVEAL = 0.016; // physical air gap between the glass edge and the frame's inner edge
+const FRAME_PROUD = 0.02; // how far in front of the glass's own front face the frame sits
 
 const FRAME_TONES = {
-  brushedAluminium: { color: 0xb9babc, roughness: 0.38, envMapIntensity: 1.1 },
-  graphite: { color: 0x5a5b5f, roughness: 0.42, envMapIntensity: 1.0 },
+  brushedAluminium: { color: 0xc7c8ca, roughness: 0.32, envMapIntensity: 1.35 },
+  graphite: { color: 0x66676b, roughness: 0.4, envMapIntensity: 1.1 },
 };
 
-export function buildPanelFrameV2(width, height, depth, tone = 'graphite') {
+export function buildPanelFrameV2(width, height, depth, tone = 'brushedAluminium') {
   const group = new THREE.Group();
-  const frameDepth = depth * 1.15;
+  // Measured regression: a shallow (0.5x) frame at +50% backing brightness let the side
+  // view clip to pure white (255/255) again — the frame's own Z-span (how far it reaches
+  // front-to-back) no longer covered the full glass depth the way C5's thicker frame did,
+  // so the glass's own back/front edges poked out past it from a grazing angle. "Proud of
+  // the glass" and "covers the glass's full depth" are both required, not either/or: the
+  // frame's front face sits forward by FRAME_PROUD, but its back face still reaches a touch
+  // past the glass's own back face, so there is no Z range where the glass's edge is the
+  // closest surface to the camera.
+  const frameBackZ = -depth / 2 - 0.005;
+  const frameFrontZ = depth / 2 + FRAME_PROUD;
+  const frameDepth = frameFrontZ - frameBackZ;
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
     color: t.color, metalness: 1, roughness: t.roughness,
@@ -479,11 +505,13 @@ export function buildPanelFrameV2(width, height, depth, tone = 'graphite') {
     const geo = new RoundedBoxGeometry(w, h, frameDepth, 2, FRAME_BEVEL);
     return new THREE.Mesh(geo, mat);
   }
-  const outerW = width + FRAME_WIDTH_V2 * 2;
-  const top = bar(outerW, FRAME_WIDTH_V2); top.position.set(0, height / 2 + FRAME_WIDTH_V2 / 2, 0);
-  const bottom = bar(outerW, FRAME_WIDTH_V2); bottom.position.set(0, -height / 2 - FRAME_WIDTH_V2 / 2, 0);
-  const right = bar(FRAME_WIDTH_V2, height); right.position.set(width / 2 + FRAME_WIDTH_V2 / 2, 0, 0);
-  const left = bar(FRAME_WIDTH_V2, height); left.position.set(-width / 2 - FRAME_WIDTH_V2 / 2, 0, 0);
+  const gap = FRAME_REVEAL;
+  const outerW = width + gap * 2 + FRAME_WIDTH_V2 * 2;
+  const z = (frameFrontZ + frameBackZ) / 2;
+  const top = bar(outerW, FRAME_WIDTH_V2); top.position.set(0, height / 2 + gap + FRAME_WIDTH_V2 / 2, z);
+  const bottom = bar(outerW, FRAME_WIDTH_V2); bottom.position.set(0, -height / 2 - gap - FRAME_WIDTH_V2 / 2, z);
+  const right = bar(FRAME_WIDTH_V2, height + gap * 2); right.position.set(width / 2 + gap + FRAME_WIDTH_V2 / 2, 0, z);
+  const left = bar(FRAME_WIDTH_V2, height + gap * 2); left.position.set(-width / 2 - gap - FRAME_WIDTH_V2 / 2, 0, z);
   group.add(top, bottom, right, left);
   group.userData.material = mat;
   return group;
@@ -513,13 +541,19 @@ function hazeTextureV2() {
   return hazeTextureV2Cache;
 }
 
+// C5.1: Ez wanted the haze "along the panel's illuminated surfaces", not a broad field of
+// room fog around it — the previous spots (up to 2.1x the panel's own width) read as
+// ambient atmosphere near the panel rather than light visibly coming off its edges. Pulled
+// in close to the silhouette (1.0-1.3x) and biased toward the frame's own edges specifically,
+// with higher individual opacity since each sprite now covers much less area.
 export function buildPanelHazeV2(width, height) {
   const group = new THREE.Group();
   const tex = hazeTextureV2();
   const spots = [
-    { x: 0, y: height * 0.5, s: width * 2.1, o: 0.1 }, // broad field covering the whole panel
-    { x: 0, y: height * 0.95, s: width * 1.5, o: 0.1 }, // biased upward
-    { x: 0, y: height * 0.1, s: width * 1.7, o: 0.12 }, // biased down, blends into the floor pool
+    { x: 0, y: height * 1.02, s: width * 1.3, o: 0.22 }, // hugging the top edge
+    { x: -width * 0.46, y: height * 0.5, s: height * 0.55, o: 0.16 }, // hugging the left edge
+    { x: width * 0.46, y: height * 0.5, s: height * 0.55, o: 0.16 }, // hugging the right edge
+    { x: 0, y: -height * 0.02, s: width * 1.1, o: 0.2 }, // hugging the base, feeds the floor pool
   ];
   for (const spot of spots) {
     const mat = new THREE.SpriteMaterial({
@@ -535,7 +569,14 @@ export function buildPanelHazeV2(width, height) {
 
 // --- Lectern unification: same glass language on the reading surface, same metal on the
 // --- post/top, so panel and lectern read as one custom-designed installation ----------
-export function buildLecternMetalMaterial(tone = 'graphite') {
+// C5.1 attempt: boosting this past the frame's own values (envMapIntensity x1.3, higher
+// emissive) to fix the post reading near-black instead blew out the lectern's flat top
+// surface in the next test — overcorrected, not actually resolved. Left at the frame's own
+// unmodified values for now; the post's angle-dependent visibility (a vertical face catching
+// much less of the overhead softbox than the panel frame's horizontal bars do) is still
+// unaddressed and needs its own pass rather than a blanket intensity bump that breaks the
+// surface that was already fine.
+export function buildLecternMetalMaterial(tone = 'brushedAluminium') {
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
     color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x1a1510, emissiveIntensity: 0.18,
