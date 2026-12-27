@@ -492,6 +492,24 @@ const FRAME_TONES = {
   graphite: { color: 0x66676b, roughness: 0.4, envMapIntensity: 1.1 },
 };
 
+// How far the frame's bottom extent reaches below the floor plane (world y=0, since
+// body.position.y = height/2 puts the glass's own bottom edge exactly at the floor —
+// panels.js: "Glass reaches the floor — no leg posts, no gap underneath"). Ez: the panel
+// should read as embedded architecture, not an object sitting on top, with no visible
+// raised base, floating gap or exposed bottom frame. The ORIGINAL bottom bar here was
+// centered at -(gap + FRAME_WIDTH_V2/2) with the reveal gap applied on every side
+// including the bottom — at FRAME_REVEAL=0.016/FRAME_WIDTH_V2=0.04 that put the ENTIRE
+// bottom bar between y=-0.056 and y=-0.016, i.e. fully below the opaque floor and
+// therefore invisible, while the side bars independently stopped at y=-gap=-0.016 (also
+// just below floor). Net effect: nothing closes the frame's loop at the floor line at
+// all — exactly the "floating base" look flagged. Fixed by dropping the reveal at the
+// bottom specifically (a reveal gap only reads as a deliberate detail where it's
+// visible, i.e. top/sides) and instead sinking the bottom bar AND the side bars' own
+// lower extent down by FRAME_EMBED, so the frame visibly runs down to the floor and a
+// little past it, with the floor's own opaque surface naturally occluding the buried
+// portion rather than a hairline seam or gap showing at y=0.
+const FRAME_EMBED = 0.03;
+
 export function buildPanelFrameV2(width, height, depth, tone = 'satinAnodized') {
   const group = new THREE.Group();
   // Measured regression: a shallow (0.5x) frame at +50% backing brightness let the side
@@ -518,10 +536,21 @@ export function buildPanelFrameV2(width, height, depth, tone = 'satinAnodized') 
   const gap = FRAME_REVEAL;
   const outerW = width + gap * 2 + FRAME_WIDTH_V2 * 2;
   const z = (frameFrontZ + frameBackZ) / 2;
+  // panel-local y=0 is the floor (body.position.y offsets the whole group up by height/2).
+  const floorY = -height / 2;
   const top = bar(outerW, FRAME_WIDTH_V2); top.position.set(0, height / 2 + gap + FRAME_WIDTH_V2 / 2, z);
-  const bottom = bar(outerW, FRAME_WIDTH_V2); bottom.position.set(0, -height / 2 - gap - FRAME_WIDTH_V2 / 2, z);
-  const right = bar(FRAME_WIDTH_V2, height + gap * 2); right.position.set(width / 2 + gap + FRAME_WIDTH_V2 / 2, 0, z);
-  const left = bar(FRAME_WIDTH_V2, height + gap * 2); left.position.set(-width / 2 - gap - FRAME_WIDTH_V2 / 2, 0, z);
+  // Bottom bar: top edge flush with the floor, body sunk FRAME_EMBED below it — visible
+  // right up to the floor line, nothing hidden/missing above y=floorY.
+  const bottomH = FRAME_EMBED + FRAME_WIDTH_V2 * 0.4;
+  const bottom = bar(outerW, bottomH); bottom.position.set(0, floorY - bottomH / 2 + FRAME_WIDTH_V2 * 0.2, z);
+  // Side bars: keep the reveal gap at the top (a visible, deliberate detail) but run the
+  // bottom end down past the floor instead of stopping short of it.
+  const sideTopY = height / 2 + gap;
+  const sideBottomY = floorY - FRAME_EMBED;
+  const sideH = sideTopY - sideBottomY;
+  const sideCenterY = (sideTopY + sideBottomY) / 2;
+  const right = bar(FRAME_WIDTH_V2, sideH); right.position.set(width / 2 + gap + FRAME_WIDTH_V2 / 2, sideCenterY, z);
+  const left = bar(FRAME_WIDTH_V2, sideH); left.position.set(-width / 2 - gap - FRAME_WIDTH_V2 / 2, sideCenterY, z);
   group.add(top, bottom, right, left);
   group.userData.material = mat;
   return group;
@@ -611,8 +640,25 @@ export function buildPanelFloorSpill(width) {
 }
 
 // A smaller, softer version for the lectern's own floor contact -- "illumination of nearby
-// lecterns" as a real grounded decal at its base, not a light tied to the panel.
+// lecterns" as a real grounded decal at its base, not a light tied to the panel. Returns a
+// Group (shadow + spill) matching buildPanelFloorSpill's own two-layer approach, rather than
+// the single additive-only disc the first version used — a post resting on the floor needs
+// the same real contact-darkening treatment the panel got, not just a warm glow.
 export function buildLecternFloorTie(radius = 0.45) {
+  const group = new THREE.Group();
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(radius * 0.55, 24),
+    new THREE.MeshBasicMaterial({
+      map: contactShadowTexture(), transparent: true, depthWrite: false, fog: false,
+      blending: THREE.NormalBlending,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.01;
+  shadow.renderOrder = 1;
+  group.add(shadow);
+
   const spill = new THREE.Mesh(
     new THREE.CircleGeometry(radius, 24),
     new THREE.MeshBasicMaterial({
@@ -622,8 +668,12 @@ export function buildLecternFloorTie(radius = 0.45) {
   );
   spill.rotation.x = -Math.PI / 2;
   spill.position.y = 0.011;
-  spill.renderOrder = 1;
-  return spill;
+  spill.renderOrder = 2;
+  group.add(spill);
+
+  group.userData.shadow = shadow;
+  group.userData.spill = spill;
+  return group;
 }
 
 // --- Lectern unification: same glass language on the reading surface, same metal on the
