@@ -6,6 +6,7 @@ import { createDoors, updateDoors, resetDoors } from './doors.js';
 import { createDome } from './dome.js';
 import { createStudioEnvMap } from './studioEnv.js';
 import { createGalleryEnvMap } from './galleryEnv.js';
+import { createPanelStudioEnvMap } from './panelStudioEnv.js';
 import { Logo } from './logo.js';
 import { LiquidLogo, LOGO_LAYER, wantsLiquidLogo } from './liquidLogo.js';
 import { buildLayout } from './layout.js';
@@ -240,7 +241,11 @@ export class GalleryApp {
 
     const panels = buildPanels(data.works);
     this.panels = panels;
-    const { root, lecterns, panelMeshes } = buildLayout(panels, data.works.domains);
+    // PREVIEW (claude/c52-full-preview): one shared studio env map for every panel/lectern's
+    // C5.2 glass and frame, built once here rather than per-panel (65x a PMREM render would
+    // be prohibitively expensive) — same sharing principle as this.studioEnvMap for the logo.
+    if (!this.panelEnv) this.panelEnv = createPanelStudioEnvMap(this.renderer);
+    const { root, lecterns, panelMeshes } = buildLayout(panels, data.works.domains, this.panelEnv);
     this.layoutRoot = root;
     this.lecterns = lecterns;
     this.videoPanels = panelMeshes.filter((p) => p.userData.videoEls?.length);

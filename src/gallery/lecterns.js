@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { pick } from '../ui/language.js';
 import { buildImagePlane } from './utils.js';
 import { TOP_W, TOP_DEPTH, TOP_D, drawLecternText, refreshTextureOnFontReady } from '../data/canvasText.js';
+import { buildLecternMetalMaterial, buildLecternPageSurfaceMaterial, buildLecternFloorTie } from './panelMaterialExperiments.js';
+
+// PREVIEW BRANCH ONLY (claude/c52-full-preview) — see the matching note in panels.js.
+const POST_EMISSIVE_BOOST = 1.1;
+const LECTERN_PAGE_INTENSITY = 0.6; // Ez: independent, lower than the panel's own
 
 const POST_HEIGHT = 0.75;
 const TOP_TILT_DEG = 30;
@@ -14,15 +19,18 @@ function isBookLike(panel) {
   return panel.domain === 'print-editorial';
 }
 
+// PREVIEW: Ez's complaint that "the surface still shows blue" is very likely this strip —
+// retinted from a cyan/blue gradient to a warm neutral matching the page's own C5.2 tone,
+// keeping its real function (setHighlighted toggles its opacity) intact.
 function buildGlowStrip() {
   const w = 128, h = 64;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, 'rgba(120,200,255,0)');
-  g.addColorStop(0.5, 'rgba(170,215,255,0.95)');
-  g.addColorStop(1, 'rgba(120,200,255,0)');
+  g.addColorStop(0, 'rgba(244,241,234,0)');
+  g.addColorStop(0.5, 'rgba(248,244,234,0.9)');
+  g.addColorStop(1, 'rgba(244,241,234,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   return new THREE.CanvasTexture(canvas);
@@ -32,11 +40,13 @@ let cachedGlowTex = null;
 
 // Blank page: a lit rectangle on the lectern's angled top, standing in for the work's
 // description text until it's filled in via the admin.
-function buildPageTop(bodyMat) {
+function buildPageTop(bodyMat, panelEnv) {
   const group = new THREE.Group();
+  const pageMat = buildLecternPageSurfaceMaterial(LECTERN_PAGE_INTENSITY);
+  if (panelEnv) pageMat.envMap = panelEnv;
   const page = new THREE.Mesh(
     new THREE.BoxGeometry(0.38, 0.012, TOP_DEPTH * 0.82),
-    new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6, metalness: 0, emissive: 0x554a35, emissiveIntensity: 0.4 }),
+    pageMat,
   );
   page.position.y = 0.035;
   group.add(page);
@@ -130,11 +140,13 @@ function buildTextTexture(text, pxW, pxH, style) {
 // blank placeholder — the same "page" surface as buildPageTop, but with real text.
 // `style` (align/fontSize/weight) mirrors exactly what the admin's caption designer
 // preview draws, via the shared drawLecternText — see src/data/canvasText.js.
-function buildTextTop(text, style) {
+function buildTextTop(text, style, panelEnv) {
   const group = new THREE.Group();
+  const pageMat = buildLecternPageSurfaceMaterial(LECTERN_PAGE_INTENSITY);
+  if (panelEnv) pageMat.envMap = panelEnv;
   const page = new THREE.Mesh(
     new THREE.BoxGeometry(TOP_W, 0.012, TOP_D),
-    new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6, metalness: 0, emissive: 0x554a35, emissiveIntensity: 0.4 }),
+    pageMat,
   );
   page.position.y = 0.035;
   group.add(page);
@@ -167,19 +179,23 @@ function buildTextTop(text, style) {
 }
 
 // The lectern — never the panel — is the interactive target (see controls.js raycast).
-export function buildLectern(panel) {
+export function buildLectern(panel, panelEnv) {
   const group = new THREE.Group();
   group.name = `lectern-${panel.id}`;
 
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0x14141a, roughness: 0.5, metalness: 0.35, emissive: 0x2a2a38, emissiveIntensity: 0.5,
-  });
+  // PREVIEW: same satin-anodized material family as the panel frame, but split into two
+  // instances — the post needs its own emissive boost to read as more than a black
+  // silhouette (measured directly: zero-emissive averaged RGB (5.7,4,2.8) on real pixels),
+  // while the top stays at zero emissive, matching its already-tested non-blown-out look.
+  const postMat = buildLecternMetalMaterial('satinAnodized', POST_EMISSIVE_BOOST);
+  const topMat = buildLecternMetalMaterial('satinAnodized', 0);
+  if (panelEnv) { postMat.envMap = panelEnv; topMat.envMap = panelEnv; }
 
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, POST_HEIGHT, 0.3), bodyMat);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, POST_HEIGHT, 0.3), postMat);
   post.position.y = POST_HEIGHT / 2;
   group.add(post);
 
-  const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, TOP_DEPTH), bodyMat);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, TOP_DEPTH), topMat);
   top.position.y = POST_HEIGHT + 0.02;
   top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
   group.add(top);
@@ -191,13 +207,18 @@ export function buildLectern(panel) {
   if (primaryWork.lecternImage) {
     topContent = buildImageTop(primaryWork.lecternImage);
   } else if (primaryWork.lecternText) {
-    topContent = buildTextTop(pick(primaryWork.lecternText), primaryWork.lecternTextStyle);
+    topContent = buildTextTop(pick(primaryWork.lecternText), primaryWork.lecternTextStyle, panelEnv);
   } else {
-    topContent = isBookLike(panel) ? buildBookTop(bodyMat) : buildPageTop(bodyMat);
+    topContent = isBookLike(panel) ? buildBookTop(postMat) : buildPageTop(postMat, panelEnv);
   }
   topContent.position.copy(top.position);
   topContent.rotation.copy(top.rotation);
   group.add(topContent);
+
+  // Same real, non-billboard floor contact treatment as the panel (see
+  // panelMaterialExperiments.js's buildPanelFloorSpill) — "illumination of nearby
+  // lecterns" as a grounded decal at its own base, independent of the panel's own spill.
+  group.add(buildLecternFloorTie(0.42));
 
   group.userData.isLectern = true;
   group.userData.panel = panel;

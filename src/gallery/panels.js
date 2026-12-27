@@ -4,6 +4,16 @@ import { disposeObject3D, buildImagePlane } from './utils.js';
 import { widthForPanel, heightForPanel } from '../data/layoutMath.js';
 import { wrapCanvasLines, refreshTextureOnFontReady } from '../data/canvasText.js';
 import { embedThumbUrl, embedHostLabel } from '../data/embeds.js';
+import { buildC5Group, buildPanelFrameV2, buildPanelFloorSpill } from './panelMaterialExperiments.js';
+
+// PREVIEW BRANCH ONLY (claude/c52-full-preview) — buildPanel() below is wired to the C5.2
+// experimental glass/frame/floor-spill material from panelMaterialExperiments.js, validated
+// in that file's own round-by-round comments. This branch exists purely so Ez can open and
+// navigate the real, full 65-panel gallery on an actual device before approving anything —
+// it is NOT merged into claude/landing-perf-sky or the dev branch, and must not be merged
+// without explicit approval. The intensity scale (+35% over C5's own baseline) matches the
+// value tested and approved in the 5-panel group verification round.
+const C52_INTENSITY_SCALE = 1.35;
 
 const PANEL_HEIGHT = 2.6;
 const PANEL_DEPTH = 0.12;
@@ -486,7 +496,7 @@ export function buildCurrentPanelBodyMaterial(hasArt) {
   });
 }
 
-export function buildPanel(panel) {
+export function buildPanel(panel, panelEnv) {
   const width = widthForPanel(panel);
   const height = heightForPanel(panel, PANEL_HEIGHT);
   const group = new THREE.Group();
@@ -496,14 +506,24 @@ export function buildPanel(panel) {
   const coverSrc = panelCoverSrc(panel);
   const hasArt = layoutItems.length > 0 || !!coverSrc;
 
-  // Glass reaches the floor — no leg posts, no gap underneath.
-  const bodyGeo = new THREE.BoxGeometry(width, height, PANEL_DEPTH);
-  const bodyMat = buildCurrentPanelBodyMaterial(hasArt);
-  const body = new THREE.Mesh(bodyGeo, bodyMat);
-  body.position.y = height / 2;
-  group.add(body);
+  // PREVIEW: C5.2 two-layer opal glass + satin-anodized frame + real floor-lying light
+  // spill, replacing the old single-material body + buildLightPool. Glass reaches the
+  // floor — no leg posts, no gap underneath (frame is separately grounded below floor
+  // level, see panelMaterialExperiments.js's FRAME_EMBED).
+  const glass = buildC5Group(width, height, PANEL_DEPTH, hasArt, C52_INTENSITY_SCALE);
+  glass.position.y = height / 2;
+  if (panelEnv) {
+    glass.userData.backing.material.envMap = panelEnv;
+    glass.userData.cover.material.envMap = panelEnv;
+  }
+  group.add(glass);
 
-  group.add(buildLightPool(Math.max(1.0, width * 0.5)));
+  const frame = buildPanelFrameV2(width, height, PANEL_DEPTH, 'satinAnodized');
+  frame.position.y = height / 2;
+  if (panelEnv) frame.userData.material.envMap = panelEnv;
+  group.add(frame);
+
+  group.add(buildPanelFloorSpill(width));
   const titleW = width - MARGIN * 2;
   // Per-work admin override (panel builder) to hide the title entirely or scale its
   // auto-fit font size — only meaningful for a single-work panel, same as the glass
