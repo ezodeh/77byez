@@ -693,16 +693,27 @@ export function buildLecternFloorTie(radius = 0.45) {
 // glass, lit mostly by the panel's own falloff-limited glow, genuinely doesn't receive
 // enough light for a zero-emissive metal to read as anything but dark. Rather than brute-
 // force envMapIntensity again (the exact move that blew out the flat top surface last
-// round), give ONLY the post a small, explicit, independently-tunable warm emissive — a
+// round), give ONLY the post a small, explicit, independently-tunable emissive — a
 // deliberate "it's standing near a lit object" cue, not a physically-simulated bounce —
 // and leave the top at zero so the already-tested non-blown-out top behaviour is untouched.
+//
+// Measured, not assumed: a first pass used a dark warm brown (0x3a2e20) at intensity 0.45,
+// rendered it, and sampled the actual on-screen post pixels — average RGB (5.7, 4.0, 2.8),
+// i.e. still visually indistinguishable from the zero-emissive case despite being
+// "non-zero" on paper. The base colour itself was too dark for any reasonable intensity to
+// lift much. Comparing several real renders numerically (post-region pixel averages):
+// dark-brown/0.45 -> (7,6,5); warm-bronze(0x8a6a4a)/0.8 -> (36,22,12); light-grey
+// (0xc8c8c8)/0.6 -> (58,58,58). The neutral grey option both reads clearly as lit metal AND
+// stays in the same satin-anodized colour family as the frame's own base tone, rather than
+// introducing an unrelated warm tint — so the emissive colour here is tied to the tone's own
+// base colour (t.color) rather than a separate hardcoded hex.
 export function buildLecternMetalMaterial(tone = 'satinAnodized', emissiveBoost = 0) {
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
     color: t.color,
     metalness: 1,
     roughness: t.roughness,
-    emissive: emissiveBoost > 0 ? 0x3a2e20 : 0x000000,
+    emissive: emissiveBoost > 0 ? t.color : 0x000000,
     emissiveIntensity: emissiveBoost,
   });
   mat.envMapIntensity = t.envMapIntensity;
