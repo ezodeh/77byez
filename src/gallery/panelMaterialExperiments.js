@@ -350,3 +350,225 @@ export function buildPanelHaze(width, height) {
   }
   return group;
 }
+
+// --- C5: two-layer glass again, but informed by everything C4 found -------------------
+// Ez's own annotated crop of C4C showed the frame as an almost-invisible dark sliver
+// against the glass, and flagged (without re-testing it himself) that single-material
+// transmission might still carry a floor-reflection horizon or background silhouette
+// through. Both are addressed architecturally, not by re-tuning C4's one material:
+//
+// Going back to two layers (an opaque emissive backing + a separate thin cover) — but
+// unlike the original Option B, the cover here has NO clearcoat stacked on its own
+// transmission/roughness response (that double specular layer was a real contributor to
+// "moving specular hotspots"), and its roughness (0.3) is moderate, not B's 0.12 mirror.
+// Critically, the backing sits only ~3cm behind the cover and is itself fully opaque — so
+// the cover's transmission ray has nowhere to land but the backing's own even glow,
+// structurally the same reason this architecture couldn't show the floor through it back
+// when it was first tried, just carried through more carefully calibrated this time.
+export function buildC5BackingMaterial(hasArt) {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xf5f4f1,
+    metalness: 0,
+    roughness: 0.6,
+    transmission: 0,
+    transparent: false,
+    opacity: 1,
+    clearcoat: 0.15,
+    clearcoatRoughness: 0.4,
+    emissive: 0xf5f4f1,
+    emissiveMap: subtleCloudTexture(),
+    // Lower than C4's backing-equivalent values: the cover in front adds some of its own
+    // transmitted brightness on top, so the backing alone doesn't need to carry it all.
+    emissiveIntensity: hasArt ? 0.8 : 0.58,
+  });
+}
+
+export function buildC5CoverMaterial() {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0,
+    roughness: 0.3,
+    transmission: 0.92,
+    ior: 1.46,
+    clearcoat: 0, // deliberately not stacked on top of transmission+roughness — see above
+    envMapIntensity: 0.35,
+    transparent: false,
+    opacity: 1,
+  });
+}
+
+const C5_COVER_GAP = 0.025;
+
+export function buildC5Group(width, height, depth, hasArt) {
+  const group = new THREE.Group();
+  const backingDepth = depth * 0.7;
+  const backingGeo = new RoundedBoxGeometry(
+    width * 0.97, height * 0.97, backingDepth, EDGE_SEGMENTS, bevelRadius(width, height, backingDepth) * 0.8,
+  );
+  const backing = new THREE.Mesh(backingGeo, buildC5BackingMaterial(hasArt));
+  backing.position.z = -(depth - backingDepth) / 2 - C5_COVER_GAP / 2;
+  group.add(backing);
+
+  const coverDepth = depth * 0.3;
+  const coverGeo = new RoundedBoxGeometry(width, height, coverDepth, EDGE_SEGMENTS, bevelRadius(width, height, coverDepth));
+  const cover = new THREE.Mesh(coverGeo, buildC5CoverMaterial());
+  cover.position.z = depth / 2 - coverDepth / 2;
+  group.add(cover);
+
+  group.userData.backing = backing;
+  group.userData.cover = cover;
+  return group;
+}
+
+// A single shared, very-low-contrast cloudy texture (not one per panel): real frosted
+// diffusers are never perfectly flat, but Ez was explicit that the variation must be
+// "subtle" and "physically plausible", not another visible gradient — this modulates
+// emissive intensity by roughly ±8% around the base value, not the ±100%+ swings that
+// caused the original bright-top/dark-bottom complaints.
+let cloudTextureCache = null;
+function subtleCloudTexture() {
+  if (cloudTextureCache) return cloudTextureCache;
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgb(222,222,222)'; // ~87% grey — the "no variation" baseline
+  ctx.fillRect(0, 0, size, size);
+  const blobs = [
+    [0.3, 0.25, 0.35, 14], [0.7, 0.4, 0.3, -10], [0.5, 0.75, 0.4, 10], [0.2, 0.7, 0.3, -8], [0.8, 0.8, 0.28, 8],
+  ];
+  for (const [fx, fy, fr, delta] of blobs) {
+    const g = ctx.createRadialGradient(fx * size, fy * size, 0, fx * size, fy * size, fr * size);
+    const v = 222 + delta;
+    g.addColorStop(0, `rgba(${v},${v},${v},0.9)`);
+    g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  cloudTextureCache = new THREE.CanvasTexture(canvas);
+  return cloudTextureCache;
+}
+
+// --- Redesigned frame: visible bevel, two selectable finishes --------------------------
+// C4's frame read as an almost-invisible dark sliver — its colour (0x2a2a2d) was too close
+// to the gallery's own black background, and plain BoxGeometry bars have no bevel for a
+// highlight to travel along, so there was nothing to distinguish "frame" from "shadow".
+// Widened, given an actual rounded bevel (same RoundedBoxGeometry technique as the glass),
+// and lightened both tone options enough that they read as metal rather than void.
+const FRAME_WIDTH_V2 = 0.038;
+const FRAME_BEVEL = 0.006;
+
+const FRAME_TONES = {
+  brushedAluminium: { color: 0xb9babc, roughness: 0.38, envMapIntensity: 1.1 },
+  graphite: { color: 0x5a5b5f, roughness: 0.42, envMapIntensity: 1.0 },
+};
+
+export function buildPanelFrameV2(width, height, depth, tone = 'graphite') {
+  const group = new THREE.Group();
+  const frameDepth = depth * 1.15;
+  const t = FRAME_TONES[tone];
+  const mat = new THREE.MeshStandardMaterial({
+    color: t.color, metalness: 1, roughness: t.roughness,
+    // A faint warm emissive instead of none at all — a cheap stand-in for "catches some
+    // bounced light from the panel", without an extra dynamic light per panel.
+    emissive: 0x1a1510, emissiveIntensity: 0.18,
+  });
+  mat.envMapIntensity = t.envMapIntensity;
+
+  function bar(w, h) {
+    const geo = new RoundedBoxGeometry(w, h, frameDepth, 2, FRAME_BEVEL);
+    return new THREE.Mesh(geo, mat);
+  }
+  const outerW = width + FRAME_WIDTH_V2 * 2;
+  const top = bar(outerW, FRAME_WIDTH_V2); top.position.set(0, height / 2 + FRAME_WIDTH_V2 / 2, 0);
+  const bottom = bar(outerW, FRAME_WIDTH_V2); bottom.position.set(0, -height / 2 - FRAME_WIDTH_V2 / 2, 0);
+  const right = bar(FRAME_WIDTH_V2, height); right.position.set(width / 2 + FRAME_WIDTH_V2 / 2, 0, 0);
+  const left = bar(FRAME_WIDTH_V2, height); left.position.set(-width / 2 - FRAME_WIDTH_V2 / 2, 0, 0);
+  group.add(top, bottom, right, left);
+  group.userData.material = mat;
+  return group;
+}
+
+// --- Continuous atmospheric haze ("illuminated air", not discrete glow blobs) ----------
+// The earlier version placed four separate sprites at fixed corner/edge spots — each one
+// individually soft-edged, but four of them at visible fixed positions still reads as
+// "four glowing blobs" rather than one continuous field of hazy air. This uses fewer,
+// much larger, much lower-opacity sprites that substantially overlap each other and the
+// panel's own silhouette, so no single sprite's edge is the thing the eye picks out.
+let hazeTextureV2Cache = null;
+function hazeTextureV2() {
+  if (hazeTextureV2Cache) return hazeTextureV2Cache;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,250,240,0.4)');
+  g.addColorStop(0.35, 'rgba(255,247,232,0.16)');
+  g.addColorStop(0.7, 'rgba(255,247,232,0.05)');
+  g.addColorStop(1, 'rgba(255,247,232,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  hazeTextureV2Cache = new THREE.CanvasTexture(canvas);
+  return hazeTextureV2Cache;
+}
+
+export function buildPanelHazeV2(width, height) {
+  const group = new THREE.Group();
+  const tex = hazeTextureV2();
+  const spots = [
+    { x: 0, y: height * 0.5, s: width * 2.1, o: 0.1 }, // broad field covering the whole panel
+    { x: 0, y: height * 0.95, s: width * 1.5, o: 0.1 }, // biased upward
+    { x: 0, y: height * 0.1, s: width * 1.7, o: 0.12 }, // biased down, blends into the floor pool
+  ];
+  for (const spot of spots) {
+    const mat = new THREE.SpriteMaterial({
+      map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: spot.o, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(spot.s, spot.s, 1);
+    sprite.position.set(spot.x, spot.y, 0);
+    group.add(sprite);
+  }
+  return group;
+}
+
+// --- Lectern unification: same glass language on the reading surface, same metal on the
+// --- post/top, so panel and lectern read as one custom-designed installation ----------
+export function buildLecternMetalMaterial(tone = 'graphite') {
+  const t = FRAME_TONES[tone];
+  const mat = new THREE.MeshStandardMaterial({
+    color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x1a1510, emissiveIntensity: 0.18,
+  });
+  mat.envMapIntensity = t.envMapIntensity;
+  return mat;
+}
+
+// A small-scale version of the same two-layer principle (opaque emissive backing behind a
+// separate thin cover) for the lectern's reading-surface "page" — NOT a reuse of
+// buildC5Group's own geometry call, because a lectern page is a flat horizontal plate (its
+// thin axis is local Y, extending in X/Z) rather than a vertical wall panel (whose thin axis
+// is local Z, extending in X/Y). `thickness` is the page's own total thin-axis dimension
+// (e.g. the original page mesh's 0.012).
+export function buildLecternPageGroup(width, depthZ, thickness, hasArt) {
+  const group = new THREE.Group();
+  const backingThickness = thickness * 0.6;
+  const backing = new THREE.Mesh(
+    new THREE.BoxGeometry(width * 0.97, backingThickness, depthZ * 0.97),
+    buildC5BackingMaterial(hasArt),
+  );
+  backing.position.y = -(thickness - backingThickness) / 2 - 0.004;
+  group.add(backing);
+
+  const coverThickness = thickness * 0.4;
+  const cover = new THREE.Mesh(
+    new THREE.BoxGeometry(width, coverThickness, depthZ),
+    buildC5CoverMaterial(),
+  );
+  cover.position.y = thickness / 2 - coverThickness / 2;
+  group.add(cover);
+
+  group.userData.backing = backing;
+  group.userData.cover = cover;
+  return group;
+}
