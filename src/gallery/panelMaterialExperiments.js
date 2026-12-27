@@ -370,11 +370,14 @@ export function buildPanelHaze(width, height) {
 // lets the comparison test +25/+50/+75% over the C5 baseline (1.0) without the baseline
 // itself drifting out from under callers (buildLecternPageGroup, buildC5Group) that don't
 // pass it.
+// C5.2: +50% had strong white patches and washed-out title contrast — narrowed the target
+// band to +35/+40% ("smooth diffusion over maximum brightness"), and raised roughness
+// slightly (0.52→0.58) so the same light spreads more evenly rather than peaking sharply.
 export function buildC5BackingMaterial(hasArt, scale = 1) {
   return new THREE.MeshPhysicalMaterial({
     color: 0xf7f6f3,
     metalness: 0,
-    roughness: 0.52,
+    roughness: 0.58,
     transmission: 0,
     transparent: false,
     opacity: 1,
@@ -474,12 +477,22 @@ const FRAME_BEVEL = 0.009;
 const FRAME_REVEAL = 0.016; // physical air gap between the glass edge and the frame's inner edge
 const FRAME_PROUD = 0.02; // how far in front of the glass's own front face the frame sits
 
+// C5.2: Ez rejected the forced choice between brushedAluminium (bright enough to read as
+// metal, but reflective enough to show its own grazing-angle highlight) and graphite (dim
+// enough to avoid that, but then indistinguishable from the gallery's own black backdrop).
+// His call: a real material — satin ANODIZED aluminium — not a compromise between the two.
+// Anodizing is a genuine oxide finish, not polish: moderately high roughness (less specular
+// energy at any angle, grazing included) with NO emissive term at all (that 0x1a1510 bump
+// was a cheap stand-in for bounced light, removed per instruction — real bounce now has to
+// come from the environment map alone, at a deliberately modest, independently-set intensity
+// lower than the glass's own).
 const FRAME_TONES = {
+  satinAnodized: { color: 0x8d8e90, roughness: 0.58, envMapIntensity: 0.55 },
   brushedAluminium: { color: 0xc7c8ca, roughness: 0.32, envMapIntensity: 1.35 },
   graphite: { color: 0x66676b, roughness: 0.4, envMapIntensity: 1.1 },
 };
 
-export function buildPanelFrameV2(width, height, depth, tone = 'brushedAluminium') {
+export function buildPanelFrameV2(width, height, depth, tone = 'satinAnodized') {
   const group = new THREE.Group();
   // Measured regression: a shallow (0.5x) frame at +50% backing brightness let the side
   // view clip to pure white (255/255) again — the frame's own Z-span (how far it reaches
@@ -494,10 +507,7 @@ export function buildPanelFrameV2(width, height, depth, tone = 'brushedAluminium
   const frameDepth = frameFrontZ - frameBackZ;
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
-    color: t.color, metalness: 1, roughness: t.roughness,
-    // A faint warm emissive instead of none at all — a cheap stand-in for "catches some
-    // bounced light from the panel", without an extra dynamic light per panel.
-    emissive: 0x1a1510, emissiveIntensity: 0.18,
+    color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x000000, emissiveIntensity: 0,
   });
   mat.envMapIntensity = t.envMapIntensity;
 
@@ -517,69 +527,119 @@ export function buildPanelFrameV2(width, height, depth, tone = 'brushedAluminium
   return group;
 }
 
-// --- Continuous atmospheric haze ("illuminated air", not discrete glow blobs) ----------
-// The earlier version placed four separate sprites at fixed corner/edge spots — each one
-// individually soft-edged, but four of them at visible fixed positions still reads as
-// "four glowing blobs" rather than one continuous field of hazy air. This uses fewer,
-// much larger, much lower-opacity sprites that substantially overlap each other and the
-// panel's own silhouette, so no single sprite's edge is the thing the eye picks out.
-let hazeTextureV2Cache = null;
-function hazeTextureV2() {
-  if (hazeTextureV2Cache) return hazeTextureV2Cache;
+// --- C5.2: real environmental light spill, not a camera-facing haze ---------------------
+// Ez explicitly rejected the sprite-based haze above on architectural grounds, not just
+// taste: a THREE.Sprite always faces the camera by construction, so it cannot "remain
+// spatially coherent when the camera moves" — orbit around it and the glow visibly swivels
+// to keep facing you, which is the opposite of how light actually fills a room. The fix
+// isn't a better sprite, it's not using sprites for this at all: every piece below is real
+// geometry lying flat in world space (the same principle as panels.js's own buildLightPool,
+// which already got this right — a true horizontal decal on the actual floor plane, not a
+// billboard), so it looks correct and stable from every angle, including looking straight
+// down the panel's own edge.
+let spillTextureCache = null;
+function spillTexture() {
+  if (spillTextureCache) return spillTextureCache;
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,250,240,0.4)');
-  g.addColorStop(0.35, 'rgba(255,247,232,0.16)');
-  g.addColorStop(0.7, 'rgba(255,247,232,0.05)');
-  g.addColorStop(1, 'rgba(255,247,232,0)');
+  g.addColorStop(0, 'rgba(255,248,235,0.5)');
+  g.addColorStop(0.45, 'rgba(255,244,222,0.22)');
+  g.addColorStop(0.8, 'rgba(255,244,222,0.06)');
+  g.addColorStop(1, 'rgba(255,244,222,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
-  hazeTextureV2Cache = new THREE.CanvasTexture(canvas);
-  return hazeTextureV2Cache;
+  spillTextureCache = new THREE.CanvasTexture(canvas);
+  return spillTextureCache;
 }
 
-// C5.1: Ez wanted the haze "along the panel's illuminated surfaces", not a broad field of
-// room fog around it — the previous spots (up to 2.1x the panel's own width) read as
-// ambient atmosphere near the panel rather than light visibly coming off its edges. Pulled
-// in close to the silhouette (1.0-1.3x) and biased toward the frame's own edges specifically,
-// with higher individual opacity since each sprite now covers much less area.
-export function buildPanelHazeV2(width, height) {
+let contactShadowTextureCache = null;
+function contactShadowTexture() {
+  if (contactShadowTextureCache) return contactShadowTextureCache;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  // Real (not additive) darkening -- the contact shadow a physical object actually casts
+  // right where it meets the floor, which a purely-additive glow can never produce because
+  // additive blending can only ever brighten a pixel, never darken one.
+  g.addColorStop(0, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  contactShadowTextureCache = new THREE.CanvasTexture(canvas);
+  return contactShadowTextureCache;
+}
+
+// Replaces buildPanelHazeV2 as the panel's environmental contribution. Two real, flat,
+// floor-lying decals, layered smallest/darkest innermost to largest/softest outermost —
+// contact shadow right at the base (grounding), broad warm spill around and past it.
+export function buildPanelFloorSpill(width) {
   const group = new THREE.Group();
-  const tex = hazeTextureV2();
-  const spots = [
-    { x: 0, y: height * 1.02, s: width * 1.3, o: 0.22 }, // hugging the top edge
-    { x: -width * 0.46, y: height * 0.5, s: height * 0.55, o: 0.16 }, // hugging the left edge
-    { x: width * 0.46, y: height * 0.5, s: height * 0.55, o: 0.16 }, // hugging the right edge
-    { x: 0, y: -height * 0.02, s: width * 1.1, o: 0.2 }, // hugging the base, feeds the floor pool
-  ];
-  for (const spot of spots) {
-    const mat = new THREE.SpriteMaterial({
-      map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: spot.o, fog: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(spot.s, spot.s, 1);
-    sprite.position.set(spot.x, spot.y, 0);
-    group.add(sprite);
-  }
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(width * 0.62, 32),
+    new THREE.MeshBasicMaterial({
+      map: contactShadowTexture(), transparent: true, depthWrite: false, fog: false,
+      blending: THREE.NormalBlending,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.01;
+  shadow.renderOrder = 1;
+  group.add(shadow);
+
+  const spill = new THREE.Mesh(
+    new THREE.CircleGeometry(width * 1.35, 32),
+    new THREE.MeshBasicMaterial({
+      map: spillTexture(), transparent: true, depthWrite: false, fog: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  spill.rotation.x = -Math.PI / 2;
+  spill.position.y = 0.013;
+  spill.renderOrder = 2;
+  group.add(spill);
+
+  group.userData.shadow = shadow;
+  group.userData.spill = spill;
   return group;
+}
+
+// A smaller, softer version for the lectern's own floor contact -- "illumination of nearby
+// lecterns" as a real grounded decal at its base, not a light tied to the panel.
+export function buildLecternFloorTie(radius = 0.45) {
+  const spill = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 24),
+    new THREE.MeshBasicMaterial({
+      map: spillTexture(), transparent: true, depthWrite: false, fog: false,
+      blending: THREE.AdditiveBlending, opacity: 0.6,
+    }),
+  );
+  spill.rotation.x = -Math.PI / 2;
+  spill.position.y = 0.011;
+  spill.renderOrder = 1;
+  return spill;
 }
 
 // --- Lectern unification: same glass language on the reading surface, same metal on the
 // --- post/top, so panel and lectern read as one custom-designed installation ----------
 // C5.1 attempt: boosting this past the frame's own values (envMapIntensity x1.3, higher
 // emissive) to fix the post reading near-black instead blew out the lectern's flat top
-// surface in the next test — overcorrected, not actually resolved. Left at the frame's own
-// unmodified values for now; the post's angle-dependent visibility (a vertical face catching
-// much less of the overhead softbox than the panel frame's horizontal bars do) is still
-// unaddressed and needs its own pass rather than a blanket intensity bump that breaks the
-// surface that was already fine.
-export function buildLecternMetalMaterial(tone = 'brushedAluminium') {
+// surface in the next test — overcorrected, not actually resolved. C5.2: same satin-anodized
+// tone and zero emissive as the panel frame (for real "one installation" material
+// consistency), but the post's own angle-dependent visibility (a vertical face catching much
+// less of the overhead softbox than the panel frame's horizontal bars do) is still
+// unaddressed — needs an actual contact/grounding treatment (see buildLecternFloorTie), not
+// a material-intensity hack.
+export function buildLecternMetalMaterial(tone = 'satinAnodized') {
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
-    color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x1a1510, emissiveIntensity: 0.18,
+    color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x000000, emissiveIntensity: 0,
   });
   mat.envMapIntensity = t.envMapIntensity;
   return mat;
@@ -591,25 +651,39 @@ export function buildLecternMetalMaterial(tone = 'brushedAluminium') {
 // thin axis is local Y, extending in X/Z) rather than a vertical wall panel (whose thin axis
 // is local Z, extending in X/Y). `thickness` is the page's own total thin-axis dimension
 // (e.g. the original page mesh's 0.012).
-export function buildLecternPageGroup(width, depthZ, thickness, hasArt) {
+// C5.2: Ez asked for the lectern's own INDEPENDENT (lower) luminance, not the panel's value
+// reused verbatim — `intensityScale` here is relative to buildC5BackingMaterial's own
+// hasArt-based default, same mechanism as the panel's, but the harness is expected to pass
+// a smaller number for the lectern than whatever it picked for the panel.
+//
+// Also exposes `coverTopY` (the cover's top surface, in this group's OWN local space) so a
+// caller adding real reading-text content on top knows exactly where that surface is
+// relative to wherever `group.position` itself gets placed -- the previous attempt assumed
+// a fixed absolute height that didn't actually match this group's own offset, so the text
+// plane ended up positioned well below the actual glass surface (effectively inside the
+// lectern's own tabletop), which is why it rendered as an illegible dark sliver instead of
+// visible text.
+export function buildLecternPageGroup(width, depthZ, thickness, hasArt, intensityScale = 1) {
   const group = new THREE.Group();
   const backingThickness = thickness * 0.6;
   const backing = new THREE.Mesh(
     new THREE.BoxGeometry(width * 0.97, backingThickness, depthZ * 0.97),
-    buildC5BackingMaterial(hasArt),
+    buildC5BackingMaterial(hasArt, intensityScale),
   );
   backing.position.y = -(thickness - backingThickness) / 2 - 0.004;
   group.add(backing);
 
   const coverThickness = thickness * 0.4;
+  const coverTopY = thickness / 2;
   const cover = new THREE.Mesh(
     new THREE.BoxGeometry(width, coverThickness, depthZ),
     buildC5CoverMaterial(),
   );
-  cover.position.y = thickness / 2 - coverThickness / 2;
+  cover.position.y = coverTopY - coverThickness / 2;
   group.add(cover);
 
   group.userData.backing = backing;
   group.userData.cover = cover;
+  group.userData.coverTopY = coverTopY;
   return group;
 }
