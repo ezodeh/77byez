@@ -107,11 +107,17 @@ export class LiquidLogo {
 
   setEnvMap() {}   // Look 26 carries its own calibrated studio reflections; the gallery's map is not used
 
-  update(dt) {
+  // spin: the slow turntable rotation is only wanted once a visitor is actually inside the
+  // gallery looking at the logo up close — on the landing page it read as the logo
+  // "wandering" out of its own starting frame, distracting from the internal liquid motion
+  // itself (which keeps running either way: that's this.steps(k), independent of rotation).
+  // Second param kept as `elapsed` for signature parity with logo.js's update() (scene.js
+  // calls whichever logo is active the same way) even though this class doesn't use it.
+  update(dt, elapsed, spin = true) {
     this.token++; const L = this.liquid;
     this.debt = Math.min(this.debt + dt * 60 * L.par.speed, L.par.speed * 2); const k = Math.floor(this.debt); this.debt -= k;
     if (k) this.steps(k);
-    this.group.rotation.y += dt * THREE.MathUtils.degToRad(4);
+    if (spin) this.group.rotation.y += dt * THREE.MathUtils.degToRad(4);
   }
 
   steps(k) { this.liquid.step(k); this.stepsRun += k; this.token++; this.renderer.properties.get(this.mat.uniforms.Q.value).__webglTexture = this.liquid.shownTexture(); this.renderer.resetState() }

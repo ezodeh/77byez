@@ -223,7 +223,11 @@
   background: radial-gradient(ellipse at 50% 30%, #14141a 0%, #08080a 70%);
 }
 
-/* Mobile immersive controls: left half = joystick (move), right half = drag-look + tap */
+/* Mobile immersive controls: left half = joystick (move), right half = drag-look + tap.
+   Physical left/right on purpose, not inset-inline-start/end: this page is RTL (see
+   <html dir="rtl">), where the logical properties flip and silently put the move zone
+   (and the joystick nested inside it) on the physical right — the universal thumb
+   convention (left = move, right = look) doesn't flip with text direction. */
 .mobile-zone {
   position: absolute;
   top: 0; bottom: 0;
@@ -231,8 +235,8 @@
   z-index: 17;
   touch-action: none;
 }
-.mobile-zone--move { inset-inline-start: 0; }
-.mobile-zone--look { inset-inline-end: 0; }
+.mobile-zone--move { left: 0; }
+.mobile-zone--look { right: 0; }
 
 /* Fixed D-pad position (bottom-left of the move half) rather than appearing wherever the
    finger first lands — a visitor disliked the base "teleporting" around the screen. Always

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { makeReflectionBlurry } from './reflectionBlur.js';
 
 // A bit larger than the movement boundary itself (boundary.js scales layoutMath.js's RX/RZ
 // = 34x25 by 1.35, so the boundary ellipse is 91.8x67.5) so it has real floor to stand on
@@ -44,11 +45,15 @@ function buildEdgeFadeTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-// Under-sampling the reflection render target and letting linear filtering upscale it
-// is a cheap way to turn a crisp mirror into a soft, hazy one instead — no blur pass needed.
-// Lowered twice now (was 0.4, then 0.22) — still read as too sharp/defined a mirror image
-// rather than a soft ambient gleam on the floor.
-const REFLECTION_HAZE_SCALE = 0.1;
+// Under-sampling the reflection render target and letting linear filtering upscale it is a
+// cheap way to turn a crisp mirror hazy. Pushed down three times now (0.4 -> 0.22 -> 0.1)
+// chasing "still not blurry enough" feedback, but under-sampling alone has a ceiling: past
+// a point it stops reading as soft haze and starts reading as blocky/pixelated instead —
+// genuinely different from blur, and more scale drops only make the blockiness finer, not
+// the image softer. Eased back up a bit now that reflectionBlur.js adds a real post-process
+// blur pass below — that pass does the actual smoothing, so this value only needs to keep
+// the source cheap, not carry the whole blur job by itself.
+const REFLECTION_HAZE_SCALE = 0.16;
 
 export function createFloor(tier = {}, { extraLayers = [] } = {}) {
   const group = new THREE.Group();
@@ -87,6 +92,7 @@ export function createFloor(tier = {}, { extraLayers = [] } = {}) {
     // excluded/included separately from bloom — see LOGO_LAYER in liquidLogo.js) was
     // invisible to it regardless of how bright or how close it was.
     extraLayers.forEach((layer) => reflector.camera.layers.enable(layer));
+    makeReflectionBlurry(reflector);
     floorSurface = reflector;
   } else {
     // LOW tier: flat dark plane, no real-time reflection cost

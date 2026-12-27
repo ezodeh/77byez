@@ -455,7 +455,10 @@ export class GalleryApp {
     const elapsed = this.clock.elapsedTime;
 
     this.sky.update(dt, elapsed, this.camera.position);
-    if (this.logo?.mesh) this.logo.update(dt, elapsed);
+    // Spin only once a visitor is actually inside looking at it up close; on the landing
+    // page it read as the logo wandering out of its own starting frame. The internal
+    // liquid/shader motion is unaffected — it keeps running via this same update() call.
+    if (this.logo?.mesh) this.logo.update(dt, elapsed, this.mode === 'immersive');
 
     if (this.mode === 'immersive') {
       if (this.isTouch) this.mobileControls?.update(dt);

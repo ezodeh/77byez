@@ -352,8 +352,8 @@ export class Logo {
     }
   }
 
-  update(dt, elapsed) {
+  update(dt, elapsed, spin = true) {
     this.uniforms.uTime.value = elapsed;
-    this.group.rotation.y += dt * THREE.MathUtils.degToRad(4);
+    if (spin) this.group.rotation.y += dt * THREE.MathUtils.degToRad(4);
   }
 }

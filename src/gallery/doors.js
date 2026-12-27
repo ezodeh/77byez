@@ -17,26 +17,73 @@ const OPEN_ANGLE = Math.PI * 0.52;
 const OPEN_DURATION = 0.5; // seconds for the swing itself
 const EXIT_DELAY = 0.45; // seconds the visitor actually sees the door open before exiting
 
-function buildEscLabelTexture() {
-  const w = 256, h = 96;
+function roundedRectPath(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// A plain white "ESC" label read as a sticker, not a sign. This bakes a backlit green
+// EXIT placard instead — a rounded acrylic-plate silhouette with a glowing edge (the
+// edge-lit-acrylic look real exit signs use) plus glowing lettering, all in one texture
+// so the alpha channel can double as the plate's own cutout shape (see buildDoor: this
+// drives both `map`, for alpha, and `emissiveMap`, for the glow itself).
+function buildExitSignTexture() {
+  const w = 512, h = 224;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(235,238,242,0.95)';
-  ctx.font = '700 54px system-ui, sans-serif';
+
+  const pad = 14, radius = 28;
+  roundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
+  const plateFill = ctx.createLinearGradient(0, pad, 0, h - pad);
+  plateFill.addColorStop(0, 'rgba(70,255,160,0.10)');
+  plateFill.addColorStop(1, 'rgba(70,255,160,0.04)');
+  ctx.fillStyle = plateFill;
+  ctx.fill();
+  // Soft-edged border, stroked several times at falling opacity/rising width to fake a
+  // glow baked directly into the texture — still reads as lit even on LOW tier, where the
+  // real bloom pass (effects.js) is disabled.
+  [[2, 0.95], [6, 0.5], [12, 0.22]].forEach(([lineWidth, alpha]) => {
+    ctx.lineWidth = lineWidth;
+    ctx.strokeStyle = `rgba(70,255,150,${alpha})`;
+    roundedRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
+    ctx.stroke();
+  });
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ESC', w / 2, h / 2 + 3);
+  ctx.font = '800 112px Arial, system-ui, sans-serif';
+  const cx = w / 2, cy = h / 2 + 4;
+  ctx.shadowColor = 'rgba(80,255,160,0.95)';
+  [26, 16, 8].forEach((blur) => {
+    ctx.shadowBlur = blur;
+    ctx.fillStyle = '#eafff2';
+    ctx.fillText('EXIT', cx, cy);
+  });
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#eafff2';
+  ctx.fillText('EXIT', cx, cy);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-let cachedEscTexture = null;
-function escTexture() {
-  if (!cachedEscTexture) cachedEscTexture = buildEscLabelTexture();
-  return cachedEscTexture;
+let cachedExitTexture = null;
+function exitSignTexture() {
+  if (!cachedExitTexture) cachedExitTexture = buildExitSignTexture();
+  return cachedExitTexture;
 }
 
 function buildDoor() {
@@ -88,9 +135,25 @@ function buildDoor() {
   handle.position.set(DOOR_WIDTH - 0.14, DOOR_HEIGHT * 0.5, -DOOR_THICKNESS * 0.75);
   hinge.add(handle);
 
-  const labelMat = new THREE.MeshBasicMaterial({ map: escTexture(), transparent: true });
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.16), labelMat);
-  label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.86, -(DOOR_THICKNESS / 2 + 0.005));
+  // color:0 + emissive/emissiveMap (not a plain unlit map) so the sign reads as its own
+  // light source — genuinely bright enough to trip the bloom pass's threshold (0.85, see
+  // effects.js) for a real glow halo, and immune to being tinted or washed out by whatever
+  // gallery lighting happens to be nearby. The same texture doubles as `map` purely so its
+  // alpha channel can cut the plate out to its rounded silhouette (emissiveMap ignores
+  // alpha; a transparent base `map` is what Three.js actually keys opacity off of).
+  const exitTex = exitSignTexture();
+  const labelMat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    roughness: 1,
+    metalness: 0,
+    map: exitTex,
+    emissive: 0x3dffA0,
+    emissiveMap: exitTex,
+    emissiveIntensity: 2.4,
+    transparent: true,
+  });
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.27), labelMat);
+  label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, -(DOOR_THICKNESS / 2 + 0.005));
   label.rotation.y = Math.PI;
   hinge.add(label);
 
