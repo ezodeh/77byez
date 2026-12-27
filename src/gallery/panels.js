@@ -233,6 +233,50 @@ function buildFreeformLayer(panel, canvasW, canvasH, canvasBottomY, side) {
   return { group, videoEls };
 }
 
+let cachedGlassNormalTexture = null;
+// Real float glass is never perfectly flat — a very slight, large-scale roll to the
+// surface is what breaks a specular highlight into the soft, organic sheen that reads as
+// glass rather than the dead-flat mirror plastic looks like. Built from a few overlapping
+// low-frequency sine waves (cheap, no noise library) and their exact analytic derivatives,
+// rather than sampled/blurred noise, so the slope is smooth with no per-pixel grain.
+function glassNormalTexture() {
+  if (cachedGlassNormalTexture) return cachedGlassNormalTexture;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const waves = [
+    { fx: 6.3, fy: 2.1, amp: 0.5, phase: 0 },
+    { fx: 3.7, fy: -5.2, amp: 0.3, phase: 1.7 },
+    { fx: 9.1, fy: 7.8, amp: 0.2, phase: 4.2 },
+  ];
+  for (let y = 0; y < size; y++) {
+    const ny = y / size;
+    for (let x = 0; x < size; x++) {
+      const nx = x / size;
+      let dHdx = 0, dHdy = 0;
+      for (const w of waves) {
+        const c = Math.cos(nx * w.fx + ny * w.fy + w.phase) * w.amp;
+        dHdx += w.fx * c;
+        dHdy += w.fy * c;
+      }
+      // Surface normal from the height field's gradient, then packed into RGB the way a
+      // standard tangent-space normal map expects (XY = tilt, Z = mostly-flat-up).
+      const len = Math.hypot(dHdx, dHdy, 1);
+      const i = (y * size + x) * 4;
+      img.data[i] = ((-dHdx / len) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((-dHdy / len) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = (1 / len) * 0.5 * 255 + 128;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  cachedGlassNormalTexture = new THREE.CanvasTexture(canvas);
+  cachedGlassNormalTexture.wrapS = cachedGlassNormalTexture.wrapT = THREE.RepeatWrapping;
+  return cachedGlassNormalTexture;
+}
+
 let cachedEdgeTexture = null;
 function edgeGlowTexture() {
   if (cachedEdgeTexture) return cachedEdgeTexture;
@@ -373,6 +417,12 @@ export function buildPanel(panel) {
     roughness: 0.16,
     clearcoat: 0.85,
     clearcoatRoughness: 0.06,
+    // Perfectly flat glass reads as plastic once there's a real highlight to catch —
+    // actual float glass always has a very slight large-scale roll, which is what breaks a
+    // highlight into the softer, organic sheen that sells it as glass. Scale kept tiny so
+    // it reads as a subtle ripple, not a visible bump pattern.
+    clearcoatNormalMap: glassNormalTexture(),
+    clearcoatNormalScale: new THREE.Vector2(0.12, 0.12),
     envMapIntensity: 1.7,
     thickness: 0.1,
     ior: 1.45,

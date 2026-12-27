@@ -49,7 +49,7 @@ function buildEdgeFadeTexture() {
 // is a cheap way to turn a crisp mirror into a soft, hazy one instead — no blur pass needed.
 const REFLECTION_HAZE_SCALE = 0.4;
 
-export function createFloor(tier = {}) {
+export function createFloor(tier = {}, { extraLayers = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'floor';
 
@@ -60,11 +60,25 @@ export function createFloor(tier = {}) {
   let floorSurface;
   if (tier.reflection !== false) {
     const reflector = new Reflector(geometry, {
-      color: 0x0c0d12,
+      // Reflector blends the reflected scene against this color with an Overlay blend
+      // (see its shader), whose neutral point is mid-grey — well below that, like the old
+      // 0x0c0d12 (barely 5% brightness), it crushes anything short of a near-maximum-
+      // brightness highlight toward black. That's why only the stars (tiny, pure-white
+      // points) were ever visibly reflecting: the panels and logo are plenty bright
+      // on-screen but not bright ENOUGH, as RGB values, to survive that math. A lighter
+      // (but still dark/moody) tint lets mid-brightness content like the panels actually
+      // show up instead of only the most extreme highlights.
+      color: 0x30343d,
       textureWidth: Math.max(256, Math.round(window.innerWidth * scale * dpr)),
       textureHeight: Math.max(256, Math.round(window.innerHeight * scale * dpr)),
       clipBias: 0.003,
     });
+    // The reflector renders with its own internal camera (a plain THREE.PerspectiveCamera,
+    // default layer 0 only), not the one the visitor actually looks through — so a mesh
+    // that's deliberately on a non-default layer (the logo, kept off layer 0 so it can be
+    // excluded/included separately from bloom — see LOGO_LAYER in liquidLogo.js) was
+    // invisible to it regardless of how bright or how close it was.
+    extraLayers.forEach((layer) => reflector.camera.layers.enable(layer));
     floorSurface = reflector;
   } else {
     // LOW tier: flat dark plane, no real-time reflection cost

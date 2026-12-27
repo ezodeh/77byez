@@ -135,7 +135,7 @@ export class GalleryApp {
     this.sky = new Sky(this.tier.starCounts);
     this.scene.add(this.sky.group);
 
-    const floor = createFloor(this.tier);
+    const floor = createFloor(this.tier, { extraLayers: [LOGO_LAYER] });
     this.scene.add(floor.group);
 
     if (this.tier.shadows !== false) {
