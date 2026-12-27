@@ -389,19 +389,12 @@ function buildTitlePlane(panel, w, h, fontScale = 1) {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 
-export function buildPanel(panel) {
-  const width = widthForPanel(panel);
-  const height = heightForPanel(panel, PANEL_HEIGHT);
-  const group = new THREE.Group();
-  group.name = `panel-${panel.id}`;
-
-  const layoutItems = panelLayoutItems(panel);
-  const coverSrc = panelCoverSrc(panel);
-  const hasArt = layoutItems.length > 0 || !!coverSrc;
-
-  // Glass reaches the floor — no leg posts, no gap underneath.
-  const bodyGeo = new THREE.BoxGeometry(width, height, PANEL_DEPTH);
-  const bodyMat = new THREE.MeshPhysicalMaterial({
+// Extracted unchanged from buildPanel() below so the production material and the
+// experimental comparison (panelMaterialExperiments.js) build from exactly the same
+// definition — no risk of the comparison's "current" column silently drifting from what's
+// actually deployed.
+export function buildCurrentPanelBodyMaterial(hasArt) {
+  return new THREE.MeshPhysicalMaterial({
     // Was a flat near-white (0xeef2f6) for every panel. On a physical material that's an
     // opaque diffuse albedo, and a light one scatters ambient/hemisphere light evenly across
     // the whole surface regardless of viewing angle — exactly what reads as "painted plastic
@@ -486,6 +479,21 @@ export function buildPanel(panel) {
     attenuationColor: 0xcfe8ef,
     attenuationDistance: 0.6,
   });
+}
+
+export function buildPanel(panel) {
+  const width = widthForPanel(panel);
+  const height = heightForPanel(panel, PANEL_HEIGHT);
+  const group = new THREE.Group();
+  group.name = `panel-${panel.id}`;
+
+  const layoutItems = panelLayoutItems(panel);
+  const coverSrc = panelCoverSrc(panel);
+  const hasArt = layoutItems.length > 0 || !!coverSrc;
+
+  // Glass reaches the floor — no leg posts, no gap underneath.
+  const bodyGeo = new THREE.BoxGeometry(width, height, PANEL_DEPTH);
+  const bodyMat = buildCurrentPanelBodyMaterial(hasArt);
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.position.y = height / 2;
   group.add(body);
