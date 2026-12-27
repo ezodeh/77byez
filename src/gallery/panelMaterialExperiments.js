@@ -686,10 +686,24 @@ export function buildLecternFloorTie(radius = 0.45) {
 // less of the overhead softbox than the panel frame's horizontal bars do) is still
 // unaddressed — needs an actual contact/grounding treatment (see buildLecternFloorTie), not
 // a material-intensity hack.
-export function buildLecternMetalMaterial(tone = 'satinAnodized') {
+// C5.2 first attempt (zero emissive, same as the frame) was rendered and checked directly —
+// the post reads essentially as a black silhouette, confirming the above comment's own
+// prediction rather than just a theoretical risk. The frame's horizontal bars catch the
+// overhead softbox directly; a vertical post standing a meter or so out in front of the
+// glass, lit mostly by the panel's own falloff-limited glow, genuinely doesn't receive
+// enough light for a zero-emissive metal to read as anything but dark. Rather than brute-
+// force envMapIntensity again (the exact move that blew out the flat top surface last
+// round), give ONLY the post a small, explicit, independently-tunable warm emissive — a
+// deliberate "it's standing near a lit object" cue, not a physically-simulated bounce —
+// and leave the top at zero so the already-tested non-blown-out top behaviour is untouched.
+export function buildLecternMetalMaterial(tone = 'satinAnodized', emissiveBoost = 0) {
   const t = FRAME_TONES[tone];
   const mat = new THREE.MeshStandardMaterial({
-    color: t.color, metalness: 1, roughness: t.roughness, emissive: 0x000000, emissiveIntensity: 0,
+    color: t.color,
+    metalness: 1,
+    roughness: t.roughness,
+    emissive: emissiveBoost > 0 ? 0x3a2e20 : 0x000000,
+    emissiveIntensity: emissiveBoost,
   });
   mat.envMapIntensity = t.envMapIntensity;
   return mat;
