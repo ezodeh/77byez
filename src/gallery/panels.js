@@ -421,8 +421,18 @@ export function buildPanel(panel) {
     // reversed, no matter how far in front of the glass the content itself sat. A bare
     // panel wants that see-through glow for its own sake, but once there's real art on
     // it, the box needs to actually stop being transparent, not just dimmer.
-    transmission: hasArt ? 0.08 : 0.35,
-    roughness: 0.1,
+    // Lowered further (0.35→0.12 bare, 0.08→0.04 art): at the old values, enough of
+    // whatever sat behind the panel — including the floor's own reflection — showed
+    // through that a real device (bloom active) could show the floor reflector's bright
+    // sky/dark-floor boundary as a hard line straight through the glass. Less see-through,
+    // paired with the frostier roughness below, reads as real cast/sandblasted glass
+    // instead of a clear pane, and happens to keep that boundary from reading this hard.
+    transmission: hasArt ? 0.04 : 0.12,
+    // Was 0.1 — near mirror-clear, which is exactly what let that same floor reflection
+    // show up as a sharp, legible shape (recognisable lectern silhouettes, a crisp
+    // horizon) instead of a soft glow. Frosted/sandblasted glass blurs both what it
+    // transmits and what it reflects; this is the "morph glass" look asked for.
+    roughness: 0.32,
     clearcoat: 1,
     // Blurred (not mirror-sharp: that read as too hard/literal once the floor had
     // something worth reflecting), but envMapIntensity below needs to be strong enough
@@ -430,7 +440,10 @@ export function buildPanel(panel) {
     // into a barely-there grey smudge — dialing roughness and intensity down together, as
     // a previous pass did, cancelled the reflection out almost entirely instead of just
     // softening it.
-    clearcoatRoughness: 0.12,
+    // Raised from 0.12 alongside the base roughness above — the clearcoat is its own
+    // separate layer and was still mirror-sharp enough on its own to show the same
+    // legible floor-reflection shapes even with the base layer now frosted.
+    clearcoatRoughness: 0.24,
     // Perfectly flat glass reads as plastic once there's a real highlight to catch —
     // actual float glass always has a very slight large-scale roll, which is what breaks a
     // highlight into the softer, organic sheen that sells it as glass. Scale kept tiny so
