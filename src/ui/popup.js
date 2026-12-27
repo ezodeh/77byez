@@ -29,14 +29,22 @@ function isOpen() {
 
 function pauseGalleryIfNeeded() {
   const app = state.galleryApp;
-  if (app && app.mode === 'immersive') app.immersiveControls.pause();
+  if (!app || app.mode !== 'immersive') return;
+  // Touch visitors drive the gallery through mobileControls, not immersiveControls —
+  // this used to always reach for immersiveControls.pause(), which is null on touch and
+  // threw the moment a phone visitor opened a popup from inside the gallery.
+  if (app.isTouch) app.mobileControls?.setEnabled(false);
+  else app.immersiveControls?.pause();
 }
 
 function resumeGalleryIfNeeded() {
   const app = state.galleryApp;
-  if (app && app.mode === 'immersive') {
-    app.immersiveControls.resume();
-    app.immersiveControls.lock();
+  if (!app || app.mode !== 'immersive') return;
+  if (app.isTouch) {
+    app.mobileControls?.setEnabled(true);
+  } else {
+    app.immersiveControls?.resume();
+    app.immersiveControls?.lock();
   }
 }
 

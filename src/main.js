@@ -87,11 +87,17 @@ async function boot() {
   };
   app.onImmersiveEnter = () => {
     hint.classList.add('is-hidden');
-    if (app.isTouch) mobileExitBtn.classList.add('is-visible');
+    // Shown on desktop too, not just touch: ESC alone wasn't a discoverable enough way
+    // out of the locked view for everyone.
+    mobileExitBtn.classList.add('is-visible');
+    // Also hides the header (see header.css) — besides the clutter, its z-index (500,
+    // needed to stay above normal scrolled content) sat above this exit button's.
+    document.body.classList.add('has-immersive-gallery');
   };
   app.onImmersiveExit = () => {
     hint.classList.remove('is-hidden');
     mobileExitBtn.classList.remove('is-visible');
+    document.body.classList.remove('has-immersive-gallery');
   };
 
   await app.populate(data);
@@ -127,7 +133,7 @@ function hasWebGL() {
 function showNoWebglFallback(viewport) {
   viewport.innerHTML = `
     <div class="no-webgl-fallback">
-      <img class="brand-mark" src="/logo/logo-mark.png" alt="77" style="height:80px;" />
+      <img class="brand-mark" src="/logo/look26/loader-mark.png" alt="77" style="height:80px;" />
       <p style="max-width:420px;color:var(--ink-dim);" data-i18n="gallery.noWebgl"></p>
       <a href="/works" class="btn btn-primary" data-i18n="common.viewProject"></a>
     </div>

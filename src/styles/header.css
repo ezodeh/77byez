@@ -4,10 +4,17 @@
   inset-inline: 18px;
   z-index: 500;
   border-radius: var(--radius-l);
-  transition: top .4s var(--ease), background .4s var(--ease);
+  transition: top .4s var(--ease), background .4s var(--ease), opacity .3s var(--ease);
 }
 .site-header.is-scrolled {
   top: 10px;
+}
+/* Hidden while inside the immersive gallery: the nav/language toggle floating over a
+   first-person 3D view is clutter, and its z-index (500, needed so it stays above
+   normal scrolled page content) would otherwise sit above the exit button too. */
+body.has-immersive-gallery .site-header {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .site-header__inner {

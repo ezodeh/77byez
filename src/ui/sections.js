@@ -231,7 +231,7 @@ export function renderFooter(container, site) {
   container.innerHTML = `
     <div class="footer-top">
       <a href="/" class="footer-brand-block" aria-label="${escapeHtml(pick(site.brand.fullTitle))}">
-        <img class="footer-brand" src="/logo/logo-mark.png" alt="77" />
+        <img class="footer-brand" src="/logo/look26/loader-mark.png" alt="77" />
         <span class="footer-tagline">${escapeHtml(pick(site.brand.fullTitle))}</span>
       </a>
       <nav class="footer-nav">

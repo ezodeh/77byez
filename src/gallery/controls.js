@@ -59,6 +59,13 @@ export class ImmersiveControls {
     this._onUnlockEvt = () => {
       this.domElement.classList.remove('is-locked');
       this.move.forward = this.move.back = this.move.left = this.move.right = false;
+      // pause() releases the OS pointer lock the exact same way ESC does (there's no
+      // other way to let the mouse move freely for a popup), so this 'unlock' event
+      // fires either way and can't tell them apart on its own. Without this flag, opening
+      // a panel's popup from inside the gallery looked identical to the visitor pressing
+      // ESC to leave — onUnlock() would fire and kick them all the way back out to the
+      // landing view, which is exactly what made the popup feel like it broke immersion.
+      if (this._suppressUnlockCallback) { this._suppressUnlockCallback = false; return; }
       if (this.onUnlock) this.onUnlock();
     };
     this.controls.addEventListener('lock', this._onLock);
@@ -102,7 +109,10 @@ export class ImmersiveControls {
   // its internal isLocked), but update() kept silently skipping all WASD movement forever.
   lock() { this.paused = false; this.controls.lock(); }
   unlock() { this.controls.unlock(); }
-  pause() { this.paused = true; this.unlock(); }
+  // Intentional, temporary release (popup open, tab hidden, etc.) — the caller means to
+  // resume() + lock() again shortly and isn't asking to leave the gallery. See the
+  // 'unlock' handler above for why that distinction has to be made here.
+  pause() { this.paused = true; this._suppressUnlockCallback = true; this.unlock(); }
   resume() { this.paused = false; }
   setLecterns(lecterns) { this.lecterns = lecterns; }
 

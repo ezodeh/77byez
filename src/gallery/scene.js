@@ -27,22 +27,18 @@ const EYE_HEIGHT = 1.6;
 // from the FOV math alone.
 const LANDING_CAMERA_DISTANCE = 5;
 
-// Fullscreen is a nice-to-have for immersive mode, never load-bearing — a rejected
-// promise (permissions policy, no user-gesture in some embedding context, etc.) should
-// never surface as an unhandled rejection or block the pointer-lock flow. Returns a
-// promise that always resolves (never rejects) once the attempt has settled either way,
-// so callers can wait for it instead of firing a second browser permission request
-// (pointer lock) while this one is still transitioning — requesting both at once races,
-// and losing that race is what made the first click "only" go fullscreen.
-function requestFullscreenSafely(el) {
-  const p = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
-  return p ? p.catch(() => {}) : Promise.resolve();
-}
-function exitFullscreenSafely() {
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
-  const p = (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
-  p?.catch?.(() => {});
-}
+// Immersive mode used to also request real OS Fullscreen on the viewport element. That
+// turned out to actively work against the experience rather than enhance it: a genuinely
+// fullscreened element gets special browser-level stacking/rendering that overrides
+// normal CSS z-index for anything outside its own subtree — and #popup-root and the
+// exit button both live outside #gallery-viewport (they're built once in the page's
+// static markup, not re-parented per mode). That's what made opening a popup feel like
+// it broke out of the gallery, and separately made the exit button's click target
+// unreachable (its z-index comparison against the fullscreened viewport simply didn't
+// apply the way authored CSS says it should). The hero section already fills the full
+// viewport height on its own (100svh), and pointer lock alone delivers the "locked
+// mouse-look" feel this mode is actually for, so real Fullscreen added a fragile,
+// unnecessary layer on top of both.
 
 // Orchestrates the whole 3D gallery: sky, floor, logo, panel/lectern layout, both
 // control schemes, post-processing and the render loop. One instance is shared
@@ -63,7 +59,6 @@ export class GalleryApp {
 
     this._buildCore();
     this._bindResize();
-    this._bindFullscreen();
   }
 
   _buildCore() {
@@ -273,7 +268,6 @@ export class GalleryApp {
 
     if (this.isTouch) {
       this.container.classList.add('is-immersive');
-      requestFullscreenSafely(this.container);
       this.mode = 'immersive';
       this.mobileControls.syncLookFromCamera();
       this.mobileControls.setEnabled(true);
@@ -292,16 +286,13 @@ export class GalleryApp {
       // could do looked like it worked, with no way out short of a refresh.
       //
       // Pointer lock needs to be requested synchronously inside the click handler, on the
-      // real user gesture — not after an awaited promise. Chaining it behind
-      // requestFullscreen()'s promise (as this used to do) let the browser's gesture
-      // ("transient activation") expire by the time the promise settled, so lock() ran
-      // with no activation left and was silently refused: the button looked like it did
-      // nothing. Firing lock() first and fullscreen in parallel keeps both calls inside
-      // the same real click.
+      // real user gesture — not after an awaited promise (this used to chain it behind a
+      // requestFullscreen() promise, which let the browser's gesture/"transient
+      // activation" expire by the time the promise settled, so lock() ran with nothing
+      // left and was silently refused).
       this.immersiveControls.resume();
       clearTimeout(this._lockTimeout);
       this.immersiveControls.lock();
-      requestFullscreenSafely(this.container);
       // Some browsers silently drop a pointer-lock request — neither 'lock' nor
       // 'pointerlockerror' ever fires — leaving the UI waiting forever with no visible
       // feedback. Treat a request that hasn't resolved either way within a few seconds
@@ -324,7 +315,6 @@ export class GalleryApp {
     clearTimeout(this._lockTimeout);
     this.container.classList.remove('is-immersive');
     this.immersiveControls.pause();
-    exitFullscreenSafely();
     this.onImmersiveExit && this.onImmersiveExit();
   }
 
@@ -335,7 +325,6 @@ export class GalleryApp {
     this.container.classList.remove('is-immersive');
     if (this.isTouch) this.mobileControls?.setEnabled(false);
     else this.immersiveControls?.pause();
-    exitFullscreenSafely();
     // Walking around in immersive mode moves the camera; preview mode only ever
     // re-centers rotation (see PreviewControls' idle sway/recenter), so without this the
     // hero view was left wherever the visitor last stood instead of back on the logo.
@@ -351,14 +340,12 @@ export class GalleryApp {
     this.onImmersiveExit && this.onImmersiveExit();
   }
 
-  _bindFullscreen() {
-    this._onFsChange = () => {
-      const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      if (!inFs && this.mode === 'immersive') this.exitImmersive();
-    };
-    document.addEventListener('fullscreenchange', this._onFsChange);
-    document.addEventListener('webkitfullscreenchange', this._onFsChange);
-  }
+  // Immersive mode no longer requests real OS Fullscreen at all (see the comment above
+  // enterImmersive() for why) — it used to also carry a fullscreenchange listener here
+  // that force-exited the moment fullscreen dropped for any reason, which is what made
+  // opening a panel's popup feel like it broke out of the gallery in the first place.
+  // Pointer lock's own 'unlock' event (see controls.js) already does leave-detection
+  // correctly on its own, since ESC reliably unlocks it.
 
   // Lets the popup open its "growing out of the glass panel" animation from the exact
   // screen point of the lectern that was activated, instead of a generic centered modal —
@@ -438,8 +425,6 @@ export class GalleryApp {
   dispose() {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this._onResize);
-    document.removeEventListener('fullscreenchange', this._onFsChange);
-    document.removeEventListener('webkitfullscreenchange', this._onFsChange);
     this.logo?.dispose?.();
     this.previewControls.dispose();
     this.immersiveControls?.dispose();
