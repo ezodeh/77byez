@@ -230,3 +230,123 @@ export function buildOptionBGroup(width, height, depth, hasArt) {
   group.userData.cover = cover;
   return group;
 }
+
+// --- C4: realistic translucent satin glass + optional metal frame + atmospheric haze ----
+// Ez: "use the neutral-white variant [C2] as the starting point, but its current appearance
+// isn't realistic enough" — explicitly the cooler/neutral hue, not C3's warm cream, even
+// though C3 was this file's own recommendation. Keeping C2's colour, not C3's, is
+// deliberate here.
+//
+// Every C1/C2/C3 variant had `transmission: 0` — a deliberate choice at the time, to make
+// floor-silhouette bleed-through structurally impossible. But that also makes the material
+// optically flat: all of its depth cue was clearcoat's surface sheen, nothing came from
+// actually seeing *into* the glass. "Milky translucent satin glass with convincing optical
+// depth" needs some real transmission back. The fix for silhouette bleed-through doesn't
+// have to be transmission=0 — it can be transmission kept modest (0.22, around half of B2's
+// 0.42, which already read as too "see-through flat" on its own) combined with roughness
+// high enough (0.5) to blur whatever's behind into soft scattering rather than a legible
+// shape, plus a short attenuationDistance so the colour cue fades within the material's own
+// thickness instead of carrying a reflection's colour through unchanged.
+export function buildOptionC4BodyMaterial(hasArt) {
+  return new THREE.MeshPhysicalMaterial({
+    color: 0xf5f4f1,
+    metalness: 0,
+    roughness: 0.5,
+    transmission: 0.22,
+    thickness: 0.12,
+    ior: 1.46,
+    attenuationColor: 0xf0ede6,
+    attenuationDistance: 0.28,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.32,
+    envMapIntensity: 0.4,
+    emissive: 0xf6f5f2,
+    // Same bare-vs-content asymmetry C2/C3 needed, and for the same reason: a bare panel's
+    // whole face is raw glowing material (~4x the contiguous area of a content panel's
+    // margins), so it needs a LOWER intensity to land at the same apparent brightness
+    // without the bloom pass blowing it out.
+    emissiveIntensity: hasArt ? 0.82 : 0.6,
+    transparent: false,
+    opacity: 1,
+  });
+}
+// Geometry is shared with Option A (buildOptionAGeometry).
+
+// A thin frame is a separate, understated architectural element, not a TV bezel — kept
+// shallow (depth comparable to the glass itself, not thicker) and narrow (a small fraction
+// of the panel's own width), satin-finished rather than mirror-polished so it doesn't
+// compete with the glass for attention.
+const FRAME_WIDTH = 0.025; // visible face width of each bar, in metres
+const FRAME_DEPTH_SCALE = 1.1; // slightly deeper than the glass so it reads as a surround
+
+export function buildPanelFrame(width, height, depth, tone = 'darkSatin') {
+  const group = new THREE.Group();
+  const frameDepth = depth * FRAME_DEPTH_SCALE;
+  const color = tone === 'brushedAluminium' ? 0xaaacae : 0x2a2a2d;
+  const metalRoughness = tone === 'brushedAluminium' ? 0.35 : 0.42;
+  const mat = new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: metalRoughness });
+
+  function bar(w, h, x, y) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, frameDepth), mat);
+    mesh.position.set(x, y, 0);
+    return mesh;
+  }
+
+  // Four bars forming a border just outside the glass's own footprint, overlapping it
+  // slightly at the corners so there's no visible seam.
+  const outerW = width + FRAME_WIDTH * 2;
+  const outerH = height + FRAME_WIDTH * 2;
+  group.add(bar(outerW, FRAME_WIDTH, 0, height / 2 + FRAME_WIDTH / 2)); // top
+  group.add(bar(outerW, FRAME_WIDTH, 0, -height / 2 - FRAME_WIDTH / 2)); // bottom
+  group.add(bar(FRAME_WIDTH, height, width / 2 + FRAME_WIDTH / 2, 0)); // right
+  group.add(bar(FRAME_WIDTH, height, -width / 2 - FRAME_WIDTH / 2, 0)); // left
+  group.userData.material = mat;
+  return group;
+}
+
+// Cheap, reusable "atmospheric haze" texture: one soft radial gradient, shared by every
+// sprite on every panel (a single CanvasTexture, not one per panel) — this is the same
+// sharing principle as buildLightPool's own shared-canvas-texture approach in panels.js.
+let hazeTextureCache = null;
+function hazeTexture() {
+  if (hazeTextureCache) return hazeTextureCache;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,248,235,0.5)');
+  g.addColorStop(0.5, 'rgba(255,244,222,0.14)');
+  g.addColorStop(1, 'rgba(255,244,222,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  hazeTextureCache = new THREE.CanvasTexture(canvas);
+  return hazeTextureCache;
+}
+
+// A handful of camera-facing sprites (not a per-panel volumetric pass) clustered around the
+// glass's own edges and base — cheap enough for 65 panels (one shared texture, one shared
+// material definition per call, a few extra draw calls per panel, no per-frame simulation).
+// Sprites are inherently billboarded, so this stays "visible from different angles" for
+// free, without the flat single-plane screen-space-halo look a single quad would have.
+export function buildPanelHaze(width, height) {
+  const group = new THREE.Group();
+  const tex = hazeTexture();
+  const spots = [
+    { x: 0, y: height + 0.05, s: width * 0.9, o: 0.5 }, // top edge
+    { x: 0, y: 0.03, s: width * 1.1, o: 0.55 }, // base, feeding the floor spill
+    { x: -width / 2, y: height * 0.5, s: height * 0.45, o: 0.35 }, // left edge
+    { x: width / 2, y: height * 0.5, s: height * 0.45, o: 0.35 }, // right edge
+  ];
+  for (const spot of spots) {
+    const mat = new THREE.SpriteMaterial({
+      map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      opacity: spot.o, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(spot.s, spot.s, 1);
+    sprite.position.set(spot.x, spot.y, 0);
+    group.add(sprite);
+  }
+  return group;
+}
