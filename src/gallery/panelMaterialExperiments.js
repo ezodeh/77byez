@@ -116,27 +116,66 @@ export function buildOptionB2BodyMaterial(hasArt, depth) {
 // being the main driver of the panel's apparent brightness. `transmission` is 0 (as in
 // Option A) specifically so nothing behind the panel — floor, gallery, anything — can ever
 // show a recognisable silhouette through it, which Ez explicitly ruled out this round.
-export function buildOptionCBodyMaterial(hasArt) {
+// Measured directly (4 points on one real panel's own face, projected from world space
+// through the real camera): C1's uniformity fix was real (spread 79.3 → 7.0), but Ez
+// correctly called out that uniform isn't the same as bright — mean ~114/255 is still a
+// mid-grey slab, and the rounded bevel's perimeter still lit up disproportionately at 45°,
+// not just the pure-edge-on 90° view. That perimeter hot-spotting comes from the SAME
+// clearcoat/envMap specular response this file keeps leaning on: a curved bevel's normals
+// sweep through a wide range of directions, so they catch far more of the (bright) studio
+// softboxes than the flat face does, independent of how "uniform" the emissive term is.
+// Reference images 2 & 4 (the ones Ez pointed to) don't read as glossy at all — closer to
+// backlit fabric/paper than polished glass. So C2/C3 don't just raise emissiveIntensity,
+// they also progressively cut clearcoat and envMapIntensity — less "glass sheen" riding on
+// top, more of the look coming from flat, uniform, non-directional light.
+// A second, separate finding from testing bare AND content panels side by side (not just
+// content, which every option up to C had been judged on so far): C2 and C3's original bare
+// values (1.1, 1.3) bloomed out to a near-solid white rectangle, while the SAME variant's
+// content panel looked fine. The cause isn't the per-pixel intensity alone — it's that a
+// bare panel's entire 1.4x2.6m face is raw glowing material, while a content panel's face is
+// mostly covered by the (non-emissive) title/image decals, so only the narrow margins
+// around them are actually at that brightness. UnrealBloomPass blurs and sums over a
+// neighbourhood, so the SAME emissiveIntensity blooms dramatically harder over a large
+// contiguous bright area than over the same brightness in narrow strips — confirmed by
+// testing 0.75/0.6/0.45 on a bare panel, all of which glow warmly without blowing out, unlike
+// the original 1.1-1.3. So bare now gets its own, separately-calibrated (lower, not higher)
+// intensity per variant, inverting every earlier option's assumption that the bare case
+// should be brighter than the content case.
+const OPTION_C_VARIANTS = {
+  // C1: this round's starting point, unchanged from the single-panel test Ez already saw —
+  // its bare value (0.78) never bloomed out, so it's left as it was.
+  C1: {
+    color: 0xf6f3ec, roughness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.55, emissive: 0xf6f0e2, emissiveIntensity: { art: 0.55, bare: 0.78 },
+  },
+  // C2: "brighter neutral satin-white" — meaningfully brighter, less glossy, less warm.
+  C2: {
+    color: 0xf5f5f3, roughness: 0.62, clearcoat: 0.3, clearcoatRoughness: 0.4,
+    envMapIntensity: 0.3, emissive: 0xf7f7f5, emissiveIntensity: { art: 0.85, bare: 0.65 },
+  },
+  // C3: "luminous architectural lightbox" — warm cream/parchment like reference 4's fabric
+  // lightbox, almost no specular sheen, the brightest of the three.
+  C3: {
+    color: 0xf2ead8, roughness: 0.7, clearcoat: 0.15, clearcoatRoughness: 0.5,
+    envMapIntensity: 0.2, emissive: 0xf5e8d0, emissiveIntensity: { art: 1.0, bare: 0.75 },
+  },
+};
+
+export function buildOptionCBodyMaterial(hasArt, variant = 'C1') {
+  const v = OPTION_C_VARIANTS[variant];
   return new THREE.MeshPhysicalMaterial({
-    // A true milky/opal white, not Option B2's pearl-with-a-pinkish-cast or Option A's
-    // cool blue-grey — this IS the lightbox's own colour, not a tint on a reflection.
-    color: 0xf6f3ec,
+    color: v.color,
     metalness: 0,
-    transmission: 0,
+    transmission: 0, // unchanged from C1: nothing behind the panel can ever show through
     transparent: false,
     opacity: 1,
-    roughness: 0.55,
+    roughness: v.roughness,
     ior: 1.45,
-    // Restrained, physically responsive satin sheen — present, not dominant.
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.3,
-    envMapIntensity: 0.55,
-    // The dominant signal: close to the base colour so the "glow" doesn't read as a
-    // different colour laid over the surface, intensity high enough to wash out the
-    // scene-light-driven gradient, tuned to stay just under the bloom threshold (0.85)
-    // for a soft glow rather than a blown-out hotspot.
-    emissive: 0xf6f0e2,
-    emissiveIntensity: hasArt ? 0.55 : 0.78,
+    clearcoat: v.clearcoat,
+    clearcoatRoughness: v.clearcoatRoughness,
+    envMapIntensity: v.envMapIntensity,
+    emissive: v.emissive,
+    emissiveIntensity: hasArt ? v.emissiveIntensity.art : v.emissiveIntensity.bare,
   });
 }
 // Geometry is shared with Option A (buildOptionAGeometry) too.
