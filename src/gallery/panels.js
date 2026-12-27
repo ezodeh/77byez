@@ -378,12 +378,17 @@ function buildTitleTexture(text, pxW, pxH, fontScale = 1) {
 // (photos/videos/text). Opaque, and depthWrite stays default (true) for the same reason
 // as buildImagePlane — this is what actually stops the glass body from painting over the
 // content in its own later transparent pass, not just a visual buffer against its glow.
-function buildContentBacking(w, h) {
+// Exported alongside buildTitlePlane, same reason.
+export function buildContentBacking(w, h) {
   const mat = new THREE.MeshBasicMaterial({ color: 0x111114 });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 
-function buildTitlePlane(panel, w, h, fontScale = 1) {
+// Exported for the same reason as buildCurrentPanelBodyMaterial above: the material
+// comparison harness needs to render realistic title/content planes on its test panels,
+// not just a bare glass box, and reusing the real functions means it can never silently
+// drift from what buildPanel() itself actually produces.
+export function buildTitlePlane(panel, w, h, fontScale = 1) {
   const tex = buildTitleTexture(pick(panel.title), 1024, Math.max(160, Math.round(1024 * (h / w))), fontScale);
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);

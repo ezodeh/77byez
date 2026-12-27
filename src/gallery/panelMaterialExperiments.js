@@ -51,6 +51,49 @@ export function buildOptionABodyMaterial(hasArt) {
   });
 }
 
+// --- Option B2: single-material "satin glass", per Khronos's own documented technique ---
+// Option B's hard white edge was isolated (on/off tests: bloom OFF → edge unchanged, envMap
+// OFF → edge unchanged, cover HIDDEN → edge gone entirely) to the thin cover's own low
+// roughness (0.12): a smooth dielectric reflects almost 100% of light at a grazing angle
+// (Fresnel), and the rounded bevel sweeps through exactly that grazing-angle range, so the
+// whole curved edge lit up as one bright line. That's real glass physics, not a bug — but
+// Khronos's own StainedGlassLamp reference model (KHR_materials_transmission +
+// KHR_materials_clearcoat) documents the standard fix directly: "the glass material must be
+// rough for transmission to create microsurface refraction[/blur] ... clearcoat restores
+// shiny surface reflections to the smooth outer surface." I.e. roughness and "sharp shine"
+// aren't the same slider — roughness governs the blurred transmission look, clearcoat (with
+// its own, separately-set roughness) governs the crisp surface highlight on top of it.
+// That also reframes the *original* floor-bleed-through problem: raising roughness enough to
+// blur the transmission sample into an unrecognisable soft glow removes the legible-reflection
+// failure mode directly, rather than Option B's route of hiding transmission behind an opaque
+// diffuser mesh. So B2 is one mesh, not two — simpler and cheaper across 65 panels, and closer
+// to how real illuminated-glass products are actually built.
+export function buildOptionB2BodyMaterial(hasArt, depth) {
+  return new THREE.MeshPhysicalMaterial({
+    // Neutral pearl — not Option B's brown/grey diffuser tint, not Option A's cool blue-grey.
+    color: 0xf2efe9,
+    metalness: 0,
+    roughness: 0.42, // rough enough to blur transmission into soft glow, not a legible image
+    transmission: 0.42,
+    thickness: Math.max(depth || 0, 0.12),
+    ior: 1.46,
+    attenuationColor: 0xf5efe3,
+    attenuationDistance: 0.35,
+    // clearcoat is the *separate* smooth top layer Khronos's doc calls for: crisp, controlled
+    // reflections independent of the rough/blurry base, instead of one roughness value having
+    // to do both jobs (which is what made Option B's edge either a mirror or fully matte).
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    emissive: 0xfff6ec,
+    emissiveIntensity: hasArt ? 0.22 : 0.38,
+    envMapIntensity: 1.1,
+    transparent: false,
+    opacity: 1,
+  });
+}
+// Geometry is shared with Option A (buildOptionAGeometry) — same rounded-bevel shell, just a
+// different material on it.
+
 // --- Option B: layered physical glass — a real thin transmissive cover in front of an ---
 // --- opaque, independently-lit diffuser ---------------------------------------------------
 // The diffuser is a fully opaque emissive body (so, like Option A, nothing behind the
