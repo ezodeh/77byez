@@ -87,9 +87,12 @@ async function boot() {
   };
   app.onImmersiveEnter = () => {
     hint.classList.add('is-hidden');
-    // Shown on desktop too, not just touch: ESC alone wasn't a discoverable enough way
-    // out of the locked view for everyone.
-    mobileExitBtn.classList.add('is-visible');
+    // Touch only — it's the only exit mechanism that makes sense there. Desktop used to
+    // show this too (ESC alone wasn't discoverable enough), but pointer lock hides the
+    // real cursor whenever it's actually engaged, so a floating button only a mouse can
+    // reach was never reliably clickable in the first place: see the two proximity-
+    // triggered doors in the gallery itself (doors.js) for how desktop exits instead.
+    if (app.isTouch) mobileExitBtn.classList.add('is-visible');
     // Also hides the header (see header.css) — besides the clutter, its z-index (500,
     // needed to stay above normal scrolled content) sat above this exit button's.
     document.body.classList.add('has-immersive-gallery');

@@ -86,6 +86,14 @@ export class MobileControls {
     this.joystickThumb.style.transform = 'translate(0,0)';
   }
 
+  // The joystick's own fixed screen position (see .mobile-joystick in gallery.css) — read
+  // fresh per touch rather than cached, so it stays correct across resizes/orientation
+  // changes without needing its own listener.
+  _joystickCenter() {
+    const rect = this.joystickBase.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
   _bindEvents() {
     this.moveZone.addEventListener('touchstart', (e) => this._onMoveStart(e), { passive: false });
     this.moveZone.addEventListener('touchmove', (e) => this._onMoveMove(e), { passive: false });
@@ -103,10 +111,11 @@ export class MobileControls {
     if (this.moveTouchId !== null) return;
     const touch = e.changedTouches[0];
     this.moveTouchId = touch.identifier;
-    const rect = this.moveZone.getBoundingClientRect();
-    this.joystickOrigin = { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
-    this.joystickBase.style.left = `${this.joystickOrigin.x}px`;
-    this.joystickBase.style.top = `${this.joystickOrigin.y}px`;
+    // Used to snap the joystick's own base to wherever the finger first landed — a visitor
+    // disliked that it "teleported" around instead of staying put, like a real fixed D-pad.
+    // The base now has one constant screen position (gallery.css); only the thumb moves,
+    // relative to that fixed center, however far from it the touch actually started.
+    this.joystickOrigin = this._joystickCenter();
     this.joystickBase.classList.add('is-active');
   }
 
@@ -114,9 +123,8 @@ export class MobileControls {
     e.preventDefault();
     const touch = [...e.changedTouches].find((t) => t.identifier === this.moveTouchId);
     if (!touch) return;
-    const rect = this.moveZone.getBoundingClientRect();
-    const dx = (touch.clientX - rect.left) - this.joystickOrigin.x;
-    const dy = (touch.clientY - rect.top) - this.joystickOrigin.y;
+    const dx = touch.clientX - this.joystickOrigin.x;
+    const dy = touch.clientY - this.joystickOrigin.y;
     const dist = Math.min(JOYSTICK_RADIUS, Math.hypot(dx, dy));
     const angle = Math.atan2(dy, dx);
     const cx = Math.cos(angle) * dist;

@@ -14,10 +14,13 @@ import { RX, RZ } from '../data/layoutMath.js';
 // constant radius rather than tracing a true ellipse per panel, though, so individual
 // panels can still land slightly outside even a same-shape scaled ellipse; verified
 // numerically against every panel in the real layout — 1.15 clears the worst case (a
-// panel near the edge of its row's angular span) with margin to spare. floor.js's hall
-// size was bumped alongside this so the boundary has real floor to stand on, not just
-// empty space past the visible edge.
-const BOUNDARY_SCALE = 1.15;
+// panel near the edge of its row's angular span), but barely (measured well under a metre
+// of clearance at some angles) — nowhere near enough room for the two exit doors (doors.js)
+// to sit clear of every panel's own bounding box. Raised to 1.35, verified the same way:
+// the nearest any panel geometry comes at any angle is still a few metres inside this
+// radius. floor.js's hall size was bumped alongside this so the boundary has real floor to
+// stand on, not just empty space past the visible edge.
+const BOUNDARY_SCALE = 1.35;
 const BOUNDARY_A = RX * BOUNDARY_SCALE; // half-extent x
 const BOUNDARY_B = RZ * BOUNDARY_SCALE; // half-extent z
 const BOUNDARY_SOFTZONE = 2;

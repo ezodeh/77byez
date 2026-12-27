@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { Sky } from './stars.js';
 import { createFloor } from './floor.js';
+import { createDoors, updateDoors, resetDoors } from './doors.js';
 import { createDome } from './dome.js';
 import { createStudioEnvMap } from './studioEnv.js';
 import { createGalleryEnvMap } from './galleryEnv.js';
@@ -148,7 +149,12 @@ export class GalleryApp {
       shadowLight.shadow.camera.near = 1;
       shadowLight.shadow.camera.far = 12;
       shadowLight.shadow.bias = -0.0015;
-      shadowLight.shadow.radius = 3;
+      // PCF's soft-shadow blur (the previous renderer.shadowMap.type) is a small, fixed-
+      // count sample kernel — pushing its radius much past 3-4 starts banding rather than
+      // actually reading as softer. Switched the renderer to VSMShadowMap (see effects.js)
+      // specifically so a real, much larger, smooth blur radius is possible here.
+      shadowLight.shadow.radius = 18;
+      shadowLight.shadow.blurSamples = 25;
       this.scene.add(shadowLight, shadowLight.target);
     }
 
@@ -157,6 +163,10 @@ export class GalleryApp {
 
     const floor = createFloor(this.tier, { extraLayers: [LOGO_LAYER] });
     this.scene.add(floor.group);
+
+    const { group: doorsGroup, doors } = createDoors();
+    this.scene.add(doorsGroup);
+    this.doors = doors;
 
     if (this.tier.shadows !== false) {
       // Transparent except where a shadow actually falls on it, layered just above the
@@ -355,6 +365,7 @@ export class GalleryApp {
     else this.immersiveControls?.pause();
     exitFullscreenSafely();
     this._restorePopupRoot();
+    resetDoors(this.doors);
     // Walking around in immersive mode moves the camera; preview mode only ever
     // re-centers rotation (see PreviewControls' idle sway/recenter), so without this the
     // hero view was left wherever the visitor last stood instead of back on the logo.
@@ -449,6 +460,7 @@ export class GalleryApp {
     if (this.mode === 'immersive') {
       if (this.isTouch) this.mobileControls?.update(dt);
       else this.immersiveControls?.update(dt);
+      updateDoors(this.doors, dt, this.camera.position, () => this.exitImmersive());
     } else {
       this.previewControls.update(dt);
     }

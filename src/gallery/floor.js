@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
-// A bit larger than the panel layout strictly needs (layoutMath.js RX/RZ = 34×25) so the
-// movement boundary (boundary.js, scaled out from that same RX/RZ to stay clear of the
-// outermost row) has real floor to stand on rather than running right up to this plane's
-// own edge.
-const HALL_W = 84;
-const HALL_D = 62;
+// A bit larger than the movement boundary itself (boundary.js scales layoutMath.js's RX/RZ
+// = 34x25 by 1.35, so the boundary ellipse is 91.8x67.5) so it has real floor to stand on
+// rather than running right up to this plane's own edge.
+const HALL_W = 96;
+const HALL_D = 72;
 
 function buildSpeckleTexture() {
   const size = 512;
@@ -47,9 +46,9 @@ function buildEdgeFadeTexture() {
 
 // Under-sampling the reflection render target and letting linear filtering upscale it
 // is a cheap way to turn a crisp mirror into a soft, hazy one instead — no blur pass needed.
-// Lowered from 0.4: the crisper version read as too sharp/literal a mirror once it was
-// actually showing the logo and panels, rather than a soft ambient gleam on the floor.
-const REFLECTION_HAZE_SCALE = 0.22;
+// Lowered twice now (was 0.4, then 0.22) — still read as too sharp/defined a mirror image
+// rather than a soft ambient gleam on the floor.
+const REFLECTION_HAZE_SCALE = 0.1;
 
 export function createFloor(tier = {}, { extraLayers = [] } = {}) {
   const group = new THREE.Group();
@@ -74,8 +73,12 @@ export function createFloor(tier = {}, { extraLayers = [] } = {}) {
       // too strong and literal a mirror for a floor that's meant to gleam, not duplicate
       // the scene above it.
       color: 0x1c1e25,
-      textureWidth: Math.max(256, Math.round(window.innerWidth * scale * dpr)),
-      textureHeight: Math.max(256, Math.round(window.innerHeight * scale * dpr)),
+      // Floor lowered from 256 alongside REFLECTION_HAZE_SCALE's own drop — at the old
+      // 256px floor, a typical desktop viewport's computed width (~300px at the previous
+      // scale) never actually hit it, so this value was the real, if accidental, limit on
+      // how blurry the reflection could get; a wide viewport can now go well under it.
+      textureWidth: Math.max(96, Math.round(window.innerWidth * scale * dpr)),
+      textureHeight: Math.max(96, Math.round(window.innerHeight * scale * dpr)),
       clipBias: 0.003,
     });
     // The reflector renders with its own internal camera (a plain THREE.PerspectiveCamera,

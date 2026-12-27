@@ -45,7 +45,12 @@ export function setupRenderer(renderer, tier = {}) {
   // contact is what a shadow sells.
   if (tier.shadows !== false) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // VSM (not PCFSoftShadowMap) specifically because it supports a real, large, smooth
+    // blur radius (shadow.radius + shadow.blurSamples on the light, see scene.js) — PCF's
+    // soft variant blurs via a small fixed-count sample kernel that bands once its radius
+    // is pushed much past 3-4, so it couldn't give the logo's shadow the soft, diffuse
+    // edge asked for.
+    renderer.shadowMap.type = THREE.VSMShadowMap;
   }
 }
 

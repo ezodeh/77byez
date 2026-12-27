@@ -397,40 +397,45 @@ export function buildPanel(panel) {
   // Glass reaches the floor — no leg posts, no gap underneath.
   const bodyGeo = new THREE.BoxGeometry(width, height, PANEL_DEPTH);
   const bodyMat = new THREE.MeshPhysicalMaterial({
-    color: 0xeef2f6,
+    // Was a flat near-white (0xeef2f6) for every panel. On a physical material that's an
+    // opaque diffuse albedo, and a light one scatters ambient/hemisphere light evenly across
+    // the whole surface regardless of viewing angle — exactly what reads as "painted plastic
+    // sign" rather than glass: real glass's own body has almost no diffuse colour of its
+    // own, what you see is always either a reflection (angle-dependent, via clearcoat/envMap
+    // below) or something transmitted through it. Darkened for the hasArt case, where a
+    // bare-glass look is wanted and the photo/video content in front covers most of the
+    // box's own face anyway (so this mostly shows at the uncovered glass margins, where
+    // dark/neutral actually reads better than bright white). Left light for the bare,
+    // title-only case: that title is a mostly-transparent text decal, not its own opaque
+    // backing — the box's own colour IS the visible "page" it needs to read against, so
+    // darkening it there just erased the text (dark-on-dark) rather than making glass.
+    color: hasArt ? 0x0c0d10 : 0xeef2f6,
     // Transmission lets you see through the ENTIRE box thickness, not just to its own
     // outer surface — with content mirrored on both the front and back faces, that meant
     // the back side's content ghosted faintly through onto the front view, doubled and
     // reversed, no matter how far in front of the glass the content itself sat. A bare
     // panel wants that see-through glow for its own sake, but once there's real art on
     // it, the box needs to actually stop being transparent, not just dimmer.
-    // Also pulled down for the bare case (was 0.6) — this much light scattering straight
-    // through the whole box, on top of the emissive glow, was most of what read as a
-    // milky/backlit sign rather than glass: real glass passes a clear image through, it
-    // doesn't glow translucently from within.
     transmission: hasArt ? 0.08 : 0.35,
-    // A sharper base coat than before (was 0.55) plus a separate, even glossier clearcoat
-    // layer on top — real glass shows two things at once: a soft frosted scatter underneath
-    // and a hard, mirror-like top surface that carries the room/sky's actual reflections.
-    // One roughness value alone read as flat plastic once the emissive glow (below) stopped
-    // drowning it out.
-    roughness: 0.16,
-    clearcoat: 0.85,
-    // Softened from 0.06 — that sharp a coat threw a near-mirror highlight once the floor
-    // behind it actually had something to reflect, reading as harder and more literal
-    // than real gallery glass. A blurrier clearcoat spreads the same highlight out instead
-    // of pinpointing it.
-    clearcoatRoughness: 0.16,
+    roughness: 0.1,
+    clearcoat: 1,
+    // Blurred (not mirror-sharp: that read as too hard/literal once the floor had
+    // something worth reflecting), but envMapIntensity below needs to be strong enough
+    // that the blur still reads as a bright, obviously-reflective sheen rather than fading
+    // into a barely-there grey smudge — dialing roughness and intensity down together, as
+    // a previous pass did, cancelled the reflection out almost entirely instead of just
+    // softening it.
+    clearcoatRoughness: 0.12,
     // Perfectly flat glass reads as plastic once there's a real highlight to catch —
     // actual float glass always has a very slight large-scale roll, which is what breaks a
     // highlight into the softer, organic sheen that sells it as glass. Scale kept tiny so
     // it reads as a subtle ripple, not a visible bump pattern.
     clearcoatNormalMap: glassNormalTexture(),
     clearcoatNormalScale: new THREE.Vector2(0.12, 0.12),
-    // Pulled back from 1.7 alongside the roughness increase above — otherwise the blurrier
-    // coat just spreads the same overly strong reflection over a wider area instead of
-    // actually reading as weaker.
-    envMapIntensity: 1.3,
+    // Raised from the original 1.7 — with the hasArt case's colour now dark instead of
+    // painting over it, the reflection needs real strength of its own there to be the thing
+    // that sells "glass" instead of reading as a dim, under-lit grey box.
+    envMapIntensity: 2,
     thickness: 0.1,
     ior: 1.45,
     emissive: 0xfffaf3,
@@ -444,8 +449,22 @@ export function buildPanel(panel) {
     // own material is fully opaque.
     emissiveIntensity: hasArt ? 0.45 : 0.3,
     emissiveMap: edgeGlowTexture(),
+    // opacity used to be 0.92 here, on top of transmission — two different transparency
+    // mechanisms stacked on each other. transmission already renders what's physically
+    // behind the panel through it (Three.js's dedicated transmission pass); alpha-blending
+    // that result again at less than full opacity was flattening it toward a uniform milky
+    // haze, which is a lot of what read as "not real glass" rather than glass you can
+    // actually see into. transparent:true itself has to stay, though — dropping it changed
+    // which render pass/queue this mesh sorts into, and a transmissive mesh marked opaque
+    // started painting over the title/content planes sitting just in front of its own
+    // surface instead of correctly depth-sorting against them.
     transparent: true,
-    opacity: 0.92,
+    // Real volumetric colour instead of the flat opacity blend: attenuationColor/Distance
+    // model how much of the panel's own tint the transmitted light picks up over the
+    // distance it travels through the glass (Beer-Lambert absorption), paired with
+    // thickness — not a flat diffuse `color` mix.
+    attenuationColor: 0xcfe8ef,
+    attenuationDistance: 0.6,
   });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.position.y = height / 2;

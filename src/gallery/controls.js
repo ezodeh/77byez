@@ -77,9 +77,15 @@ export class ImmersiveControls {
     this._onLockError = () => { if (this.onLockError) this.onLockError(); };
     document.addEventListener('pointerlockerror', this._onLockError);
 
+    // Used to also call lock() here when not yet locked, so clicking the canvas directly
+    // was a second, undocumented way into immersive mode alongside the Enter-Gallery
+    // button — and an accidental one: a small preview-mode drag-to-look (see
+    // controlsPreview.js) can still end in a stray native 'click' once released, silently
+    // entering immersive with none of enterImmersive()'s own setup (Fullscreen, moving
+    // #popup-root into #hero — see scene.js) run at all. The Enter-Gallery button is now
+    // the one deliberate entry point; this only ever activates an already-targeted exhibit.
     this._onClick = () => {
-      if (!this.controls.isLocked) { this.lock(); return; }
-      if (this.currentTarget) this._activate();
+      if (this.controls.isLocked && this.currentTarget) this._activate();
     };
     this.domElement.addEventListener('click', this._onClick);
   }

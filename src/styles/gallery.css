@@ -234,14 +234,17 @@
 .mobile-zone--move { inset-inline-start: 0; }
 .mobile-zone--look { inset-inline-end: 0; }
 
+/* Fixed D-pad position (bottom-left of the move half) rather than appearing wherever the
+   finger first lands — a visitor disliked the base "teleporting" around the screen. Always
+   visible (so it reads as a real, findable control), just dimmer until actually in use. */
 .mobile-joystick {
   position: absolute;
+  left: 44px; bottom: 52px;
   width: 96px; height: 96px;
-  margin-left: -48px; margin-top: -48px;
   border-radius: 50%;
   border: 1.5px solid rgba(255,255,255,0.18);
   background: rgba(255,255,255,0.04);
-  opacity: 0;
+  opacity: 0.45;
   transition: opacity .2s ease;
   pointer-events: none;
 }
