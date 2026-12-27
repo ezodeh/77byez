@@ -94,6 +94,53 @@ export function buildOptionB2BodyMaterial(hasArt, depth) {
 // Geometry is shared with Option A (buildOptionAGeometry) — same rounded-bevel shell, just a
 // different material on it.
 
+// --- Option C: luminous opal diffuser — emissive-dominant, not reflection-dominant ------
+// Ez rejected B2 directly: the panel still reads as a dark slab that happens to catch
+// specular highlights, with a visible bright-corner/dark-corner split across the face, not
+// as a backlit lightbox. The reference photos he pointed to (a curved opal-glass wall with
+// embedded backlit photos; a folded Barrisol fabric lightbox with crisp dark text on an
+// evenly glowing warm field) share one thing neither A, B nor B2 have: their brightness
+// doesn't come from reflecting the room's lights back at the viewer at all — it's uniform
+// regardless of viewing angle, because it's genuinely lit from behind/within.
+//
+// Every previous option still let the *diffuse+specular response to the scene's own
+// lights* be the main thing the eye reads as "how bright is this panel" — a real-time
+// light's intensity falls off with distance/angle across a 2.6m-tall surface, so any
+// large flat panel lit that way will show a visible gradient, no matter how the material's
+// roughness/clearcoat split is tuned (this is exactly the complaint both the original
+// material AND B2 kept getting). MeshPhysicalMaterial's `emissive` is the one channel that
+// is NOT a response to scene lights or view angle at all — it adds flat, uniform radiance
+// regardless of where the panel sits relative to a light or the camera. So Option C makes
+// `emissive` the dominant term instead of a modest top-up on it, and deliberately pulls
+// `envMapIntensity` down so reflected studio-light shapes read as a soft accent instead of
+// being the main driver of the panel's apparent brightness. `transmission` is 0 (as in
+// Option A) specifically so nothing behind the panel — floor, gallery, anything — can ever
+// show a recognisable silhouette through it, which Ez explicitly ruled out this round.
+export function buildOptionCBodyMaterial(hasArt) {
+  return new THREE.MeshPhysicalMaterial({
+    // A true milky/opal white, not Option B2's pearl-with-a-pinkish-cast or Option A's
+    // cool blue-grey — this IS the lightbox's own colour, not a tint on a reflection.
+    color: 0xf6f3ec,
+    metalness: 0,
+    transmission: 0,
+    transparent: false,
+    opacity: 1,
+    roughness: 0.55,
+    ior: 1.45,
+    // Restrained, physically responsive satin sheen — present, not dominant.
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.3,
+    envMapIntensity: 0.55,
+    // The dominant signal: close to the base colour so the "glow" doesn't read as a
+    // different colour laid over the surface, intensity high enough to wash out the
+    // scene-light-driven gradient, tuned to stay just under the bloom threshold (0.85)
+    // for a soft glow rather than a blown-out hotspot.
+    emissive: 0xf6f0e2,
+    emissiveIntensity: hasArt ? 0.55 : 0.78,
+  });
+}
+// Geometry is shared with Option A (buildOptionAGeometry) too.
+
 // --- Option B: layered physical glass — a real thin transmissive cover in front of an ---
 // --- opaque, independently-lit diffuser ---------------------------------------------------
 // The diffuser is a fully opaque emissive body (so, like Option A, nothing behind the
