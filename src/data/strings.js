@@ -35,6 +35,9 @@ export const strings = {
     },
     joystickHint: { ar: 'اليسار للحركة، اليمين للنظر', en: 'Left to move, right to look' },
     tapHint: { ar: 'انقر على المنصة للتفاعل', en: 'Tap a lectern to interact' },
+    exitConfirmTitle: { ar: 'الخروج؟', en: 'Exit?' },
+    exitConfirmYes: { ar: 'نعم', en: 'Yes' },
+    exitConfirmNo: { ar: 'لا', en: 'No' },
   },
   worksPage: {
     empty: { ar: 'لا توجد أعمال مطابقة', en: 'No matching works' },

@@ -278,3 +278,38 @@
   cursor: pointer;
 }
 .gallery-mobile-exit.is-visible { display: block; }
+
+/* Shown in place of auto-exiting the moment a visitor reaches a door — lives outside
+   .gallery-viewport (see #exit-confirm in index.html), same as .gallery-mobile-exit above,
+   so it sits above the canvas regardless of which element is currently fullscreen. */
+.exit-confirm {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4,4,6,0.55);
+}
+.exit-confirm.is-open { display: flex; }
+.exit-confirm__card {
+  padding: 1.6em 2em;
+  border-radius: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  min-width: 220px;
+}
+.exit-confirm__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.exit-confirm__actions {
+  display: flex;
+  gap: .75em;
+  justify-content: center;
+}
+.exit-confirm__actions .btn { min-width: 84px; }

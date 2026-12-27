@@ -289,9 +289,14 @@ function edgeGlowTexture() {
   // A hint of warmth, not a cold blue-white nor a yellow/orange cast — a near-neutral
   // warm white sits between the two complaints from review.
   const warm = '255,250,244';
-  const bottom = ctx.createLinearGradient(0, h, 0, h * 0.32);
+  // Used to fade to 0 opacity by h*0.32 — only the near third of the panel's height ever
+  // got any glow at all, with the rest landing on true unlit black (no other light reaches
+  // the gallery's panels; see the hemisphere ground-colour fix in scene.js). Reaching
+  // almost the full height, and never quite fading to literal zero, keeps a soft glow
+  // everywhere instead of a hard cutoff into black partway down.
+  const bottom = ctx.createLinearGradient(0, h, 0, h * 0.02);
   bottom.addColorStop(0, `rgba(${warm},0.95)`);
-  bottom.addColorStop(1, `rgba(${warm},0)`);
+  bottom.addColorStop(1, `rgba(${warm},0.1)`);
   ctx.fillStyle = bottom;
   ctx.fillRect(0, 0, w, h);
   const sideW = w * 0.2;

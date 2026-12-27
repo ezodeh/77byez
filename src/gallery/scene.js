@@ -71,6 +71,8 @@ export class GalleryApp {
     // comment above requestFullscreenSafely() for why that distinction matters.
     this.heroEl = container.closest('.hero') || container.parentElement;
     this.popupRootEl = document.getElementById('popup-root');
+    this.exitConfirmEl = document.getElementById('exit-confirm');
+    this._bindExitConfirm();
 
     this.clock = new THREE.Clock();
     this.mode = 'preview';
@@ -101,7 +103,13 @@ export class GalleryApp {
     this.renderer.domElement.className = 'gallery-canvas';
     this.container.appendChild(this.renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0x1a1a26, 0x000000, 0.35);
+    // Ground colour was pure black — every gallery panel sits far from the logo's own
+    // dedicated lights (those are aimed only at the logo, not the hall), so panels relied
+    // entirely on their own fake "light pool"/edge-glow decals for any brightness at all;
+    // anywhere those decals don't reach rendered as true unlit black, confirmed by a real
+    // device screenshot of a panel's lower two-thirds reading flat black. A dim warm floor
+    // bounce gives every surface a non-zero baseline, independent of any one decal's reach.
+    const hemi = new THREE.HemisphereLight(0x1a1a26, 0x14100c, 0.35);
     this.scene.add(hemi);
 
     // A soft rectangular "studio panel" light aimed at the logo — the only punctual light
@@ -300,6 +308,7 @@ export class GalleryApp {
       this.container.classList.add('is-immersive');
       this.mode = 'immersive';
       this._moveInto(this.popupRootEl, this.heroEl);
+      this._moveInto(this.exitConfirmEl, this.heroEl);
       requestFullscreenSafely(this.heroEl);
       this.mobileControls.syncLookFromCamera();
       this.mobileControls.setEnabled(true);
@@ -325,6 +334,7 @@ export class GalleryApp {
       this.immersiveControls.resume();
       clearTimeout(this._lockTimeout);
       this._moveInto(this.popupRootEl, this.heroEl);
+      this._moveInto(this.exitConfirmEl, this.heroEl);
       this.immersiveControls.lock();
       // Fired in parallel with lock(), same as before — never awaited/sequenced ahead of
       // it, for the same transient-activation reason documented just above.
@@ -407,6 +417,40 @@ export class GalleryApp {
     if (this.popupRootEl && this.popupRootEl.parentElement !== document.body) {
       document.body.appendChild(this.popupRootEl);
     }
+    if (this.exitConfirmEl && this.exitConfirmEl.parentElement !== document.body) {
+      document.body.appendChild(this.exitConfirmEl);
+    }
+  }
+
+  // Shown instead of auto-exiting the instant a visitor reaches a door (see the
+  // updateDoors() call in _tick) — pausing controls here mirrors popup.js's own
+  // pause/resume pattern for the panel-detail popup (see pauseGalleryIfNeeded there),
+  // the same fix already proven not to fight fullscreen/pointer lock.
+  _bindExitConfirm() {
+    if (!this.exitConfirmEl) return;
+    document.getElementById('exit-confirm-yes')?.addEventListener('click', () => {
+      this._hideExitConfirm();
+      this.exitImmersive();
+    });
+    document.getElementById('exit-confirm-no')?.addEventListener('click', () => this._hideExitConfirm());
+  }
+
+  _showExitConfirm() {
+    if (!this.exitConfirmEl) { this.exitImmersive(); return; }
+    this.exitConfirmEl.classList.add('is-open');
+    if (this.isTouch) this.mobileControls?.setEnabled(false);
+    else this.immersiveControls?.pause();
+  }
+
+  // Declining leaves the door exactly as it was (open, already triggered) rather than
+  // forcing it shut while the visitor still stands right in front of it — walking away
+  // closes it again through updateDoors()'s own existing RESET_DISTANCE check.
+  _hideExitConfirm() {
+    if (!this.exitConfirmEl) return;
+    this.exitConfirmEl.classList.remove('is-open');
+    if (this.mode !== 'immersive') return;
+    if (this.isTouch) this.mobileControls?.setEnabled(true);
+    else { this.immersiveControls?.resume(); this.immersiveControls?.lock(); }
   }
 
   // Lets the popup open its "growing out of the glass panel" animation from the exact
@@ -462,7 +506,7 @@ export class GalleryApp {
     if (this.mode === 'immersive') {
       if (this.isTouch) this.mobileControls?.update(dt);
       else this.immersiveControls?.update(dt);
-      updateDoors(this.doors, dt, this.camera.position, () => this.exitImmersive());
+      updateDoors(this.doors, dt, this.camera.position, () => this._showExitConfirm());
     } else {
       this.previewControls.update(dt);
     }
