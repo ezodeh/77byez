@@ -421,13 +421,15 @@ export function buildPanel(panel) {
     // reversed, no matter how far in front of the glass the content itself sat. A bare
     // panel wants that see-through glow for its own sake, but once there's real art on
     // it, the box needs to actually stop being transparent, not just dimmer.
-    // Lowered further (0.35→0.12 bare, 0.08→0.04 art): at the old values, enough of
-    // whatever sat behind the panel — including the floor's own reflection — showed
-    // through that a real device (bloom active) could show the floor reflector's bright
-    // sky/dark-floor boundary as a hard line straight through the glass. Less see-through,
-    // paired with the frostier roughness below, reads as real cast/sandblasted glass
-    // instead of a clear pane, and happens to keep that boundary from reading this hard.
-    transmission: hasArt ? 0.04 : 0.12,
+    // Lowered further still (0.12→0.06 bare, 0.04→0.02 art) on direct instruction after
+    // the first drop (from 0.35/0.08) wasn't enough on a real device. At the old values,
+    // enough of whatever sat behind the panel — including the floor's own reflection —
+    // showed through that a real device (bloom active) could show the floor reflector's
+    // bright sky/dark-floor boundary as a hard line straight through the glass. Less
+    // see-through, paired with the frostier roughness below, reads as real cast/
+    // sandblasted glass instead of a clear pane, and keeps that boundary from reading
+    // this hard.
+    transmission: hasArt ? 0.02 : 0.06,
     // Was 0.1 — near mirror-clear, which is exactly what let that same floor reflection
     // show up as a sharp, legible shape (recognisable lectern silhouettes, a crisp
     // horizon) instead of a soft glow. Frosted/sandblasted glass blurs both what it

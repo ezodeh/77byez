@@ -109,8 +109,17 @@ export class GalleryApp {
     // anywhere those decals don't reach rendered as true unlit black, confirmed by a real
     // device screenshot of a panel's lower two-thirds reading flat black. A dim warm floor
     // bounce gives every surface a non-zero baseline, independent of any one decal's reach.
-    const hemi = new THREE.HemisphereLight(0x1a1a26, 0x14100c, 0.35);
+    // Raised again (ground 0x14100c→0x241c14, intensity 0.35→0.55) — still not enough on
+    // a real device even after frosting the panel glass down (see panels.js).
+    const hemi = new THREE.HemisphereLight(0x1a1a26, 0x241c14, 0.55);
     this.scene.add(hemi);
+
+    // A small flat fill on top of the hemisphere — cheap (no direction/shadow cost, one
+    // value added per fragment) and, unlike the hemisphere, doesn't fall toward zero on a
+    // surface whose normal happens to point away from "up": every gallery panel standing
+    // upright has its lit face pointing roughly sideways, not up, so it was getting less
+    // of the hemisphere's own ground term than a flat floor would.
+    this.scene.add(new THREE.AmbientLight(0x2a2620, 0.18));
 
     // A soft rectangular "studio panel" light aimed at the logo — the only punctual light
     // in the scene, everything else relies on the hemisphere + environment map. A point/
