@@ -13,7 +13,10 @@ const DOOR_THICKNESS = 0.09;
 const FRAME_MARGIN = 0.12;
 const TRIGGER_DISTANCE = 2.4;
 const RESET_DISTANCE = TRIGGER_DISTANCE * 1.6;
-const OPEN_ANGLE = Math.PI * 0.52;
+// Was Math.PI * 0.52 (~94°, a full swing) — direct feedback: the door should only crack
+// open a little when a visitor approaches, not swing wide, with a sliver of light showing
+// at the gap (see the light-leak strip in buildDoor() below) while they decide yes/no.
+const OPEN_ANGLE = Math.PI * 0.07;
 const OPEN_DURATION = 0.5; // seconds for the swing itself
 const EXIT_DELAY = 0.45; // seconds the visitor actually sees the door open before exiting
 
@@ -168,23 +171,38 @@ function buildDoor() {
   // confirmed clear of that inset via raycasting) and rotation.y re-derived empirically by
   // rendering from real hall-side positions until it read correctly there (0, not π, at
   // this position) on both doors.
+  // Mounted on `group` (the door's static outer container), not `hinge` — direct feedback
+  // was that the EXIT sign must never disappear in any state. These used to be children of
+  // `hinge` and swing with the door; now that the door only ever cracks open slightly (see
+  // OPEN_ANGLE above) that would barely have mattered, but keeping the signs on the part
+  // that never rotates removes the question entirely. Positions are the same hinge-local
+  // values from before, carried over to group space by undoing hinge's own -DOOR_WIDTH/2
+  // offset (hinge had no rotation at the position these were originally placed at, so the
+  // offset is a plain translation).
   const SIGN_W = 0.86, SIGN_H = 0.37;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, DOOR_THICKNESS / 2 + 0.2);
+  label.position.set(0, DOOR_HEIGHT * 0.84, DOOR_THICKNESS / 2 + 0.2);
   label.rotation.y = 0;
-  hinge.add(label);
+  group.add(label);
 
   // A second, identical sign mounted at 90° off the door's own edge — a real "flag" exit
   // sign projecting out from the frame rather than flush with the door, exactly so it stays
   // readable from along the hall (perpendicular to the door's face), not only from directly
   // in front of it. Shares the same material/texture; only its placement differs.
-  // Unaffected by the front sign's occlusion bug above (different mount point, already
-  // clear of the door's own geometry at +0.2 clearance) — confirmed still reading
-  // correctly from real hall-side positions on both doors.
   const flagLabel = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  flagLabel.position.set(DOOR_WIDTH + FRAME_MARGIN + 0.2, DOOR_HEIGHT * 0.84, 0);
+  flagLabel.position.set(DOOR_WIDTH / 2 + FRAME_MARGIN + 0.2, DOOR_HEIGHT * 0.84, 0);
   flagLabel.rotation.y = -Math.PI / 2;
-  hinge.add(flagLabel);
+  group.add(flagLabel);
+
+  // A thin, bright strip at the door panel's free edge (opposite the hinge pivot) — mounted
+  // on `hinge` so it travels with the swing, unlike the signs above. Closed, it sits flush
+  // against the frame opening and reads as a barely-there seam; even OPEN_ANGLE's small
+  // crack turns it enough toward the hall to catch the eye as a sliver of light leaking
+  // out, which is the actual cue (alongside the signs) that something is behind this door.
+  const leakMat = new THREE.MeshBasicMaterial({ color: 0xfff6e0, toneMapped: false });
+  const leak = new THREE.Mesh(new THREE.BoxGeometry(0.06, DOOR_HEIGHT * 0.94, DOOR_THICKNESS * 0.7), leakMat);
+  leak.position.set(DOOR_WIDTH - 0.03, DOOR_HEIGHT / 2, 0);
+  hinge.add(leak);
 
   group.userData.hinge = hinge;
   group.userData.opening = false;
@@ -236,12 +254,17 @@ export function updateDoors(doors, dt, cameraPos, onExit) {
       ud.opening = true;
       ud.exitTimer = EXIT_DELAY;
     } else if (dist > RESET_DISTANCE) {
+      // Was only clearing `triggered` — `opening` stayed true forever once a visitor had
+      // triggered a door even once, so walking away without going through it (or without
+      // confirming) left it standing open behind them for the rest of the visit instead of
+      // swinging shut again.
       ud.triggered = false;
+      ud.opening = false;
     }
 
     if (ud.exitTimer > 0) {
       ud.exitTimer -= dt;
-      if (ud.exitTimer <= 0) onExit();
+      if (ud.exitTimer <= 0) onExit(door);
     }
 
     const target = ud.opening ? 1 : 0;

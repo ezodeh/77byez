@@ -441,25 +441,55 @@ export class GalleryApp {
       this._hideExitConfirm();
       this.exitImmersive();
     });
-    document.getElementById('exit-confirm-no')?.addEventListener('click', () => this._hideExitConfirm());
+    document.getElementById('exit-confirm-no')?.addEventListener('click', () => this._declineExit());
   }
 
-  _showExitConfirm() {
+  _showExitConfirm(door) {
     if (!this.exitConfirmEl) { this.exitImmersive(); return; }
+    this._pendingExitDoor = door;
     this.exitConfirmEl.classList.add('is-open');
     if (this.isTouch) this.mobileControls?.setEnabled(false);
     else this.immersiveControls?.pause();
   }
 
-  // Declining leaves the door exactly as it was (open, already triggered) rather than
-  // forcing it shut while the visitor still stands right in front of it — walking away
-  // closes it again through updateDoors()'s own existing RESET_DISTANCE check.
   _hideExitConfirm() {
     if (!this.exitConfirmEl) return;
     this.exitConfirmEl.classList.remove('is-open');
     if (this.mode !== 'immersive') return;
     if (this.isTouch) this.mobileControls?.setEnabled(true);
     else { this.immersiveControls?.resume(); this.immersiveControls?.lock(); }
+  }
+
+  // "No": close the specific door that was approached (updateDoors()'s own
+  // RESET_DISTANCE check would eventually do this too, but only once the visitor walks
+  // back out of range — closing it the moment they decline reads far more deliberate)
+  // and turn their view back toward the hall instead of leaving them staring at the door
+  // they just said they don't want to go through.
+  _declineExit() {
+    if (this._pendingExitDoor) this._pendingExitDoor.userData.opening = false;
+    this._pendingExitDoor = null;
+    this._turnCameraToFaceGallery();
+    this._hideExitConfirm();
+  }
+
+  // Levels out any pitch and points yaw at the hall's own center — same target every
+  // door's own lookAt(0, 0, 0) in doors.js already uses, so "facing the gallery" means
+  // the same thing here as it does there.
+  _turnCameraToFaceGallery() {
+    // A separate dummy Object3D's lookAt(), its quaternion decomposed and the resulting
+    // yaw reapplied to the camera, measurably pointed the camera the WRONG way (verified
+    // directly: the camera's own getWorldDirection() ended up opposite the dummy's) —
+    // calling lookAt() straight on the real camera has none of that indirection and is
+    // confirmed correct the same way.
+    this.camera.lookAt(0, this.camera.position.y, 0);
+    // lookAt() only moves the camera itself. PreviewControls/ImmersiveControls (desktop)
+    // read straight off the camera's own quaternion on their next update/mousemove, so
+    // nothing else is needed there — but MobileControls overwrites camera.rotation every
+    // frame from its own stored yaw/pitch, which the lookAt() above never touched; without
+    // this, the very next frame would snap the view right back to wherever it was facing
+    // before. syncLookFromCamera() re-reads the camera's new (now correct) orientation
+    // into that stored state.
+    if (this.isTouch) this.mobileControls.syncLookFromCamera();
   }
 
   // Lets the popup open its "growing out of the glass panel" animation from the exact
@@ -515,7 +545,7 @@ export class GalleryApp {
     if (this.mode === 'immersive') {
       if (this.isTouch) this.mobileControls?.update(dt);
       else this.immersiveControls?.update(dt);
-      updateDoors(this.doors, dt, this.camera.position, () => this._showExitConfirm());
+      updateDoors(this.doors, dt, this.camera.position, (door) => this._showExitConfirm(door));
     } else {
       this.previewControls.update(dt);
     }
