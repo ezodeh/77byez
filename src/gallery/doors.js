@@ -159,17 +159,18 @@ function buildDoor() {
     transparent: true,
     side: THREE.DoubleSide,
   });
-  // rotation.y: verified by extracting this plane's true world-space normal (its raw local
-  // (0,0,1), carried through its actual world matrix) and comparing distance-from-origin on
-  // each side — the original value (Math.PI) pointed the correctly-reading face outward,
-  // past the door into the void beyond it, where no visitor ever stands; only the far side
-  // (mirror-reversed text, standard for a DoubleSide plane viewed from behind) faced the
-  // hall. 0 here points the correctly-reading face back into the hall instead, where a
-  // visitor approaching the door actually is. DoubleSide itself is still worth keeping — it
-  // means the far/outside approach at least shows *something* bright rather than nothing.
+  // A screen recording from a real device walking toward this door showed it reading
+  // backward ("TIXE") the whole approach. Raycasting from genuine hall-side approach
+  // points (rendered and visually read, not inferred) found the real cause: this sign sat
+  // on the far (void) side of the door, directly behind one of the door's own 0.79x0.83m
+  // decorative inset panels — occluded from the hall from every realistic viewing angle,
+  // whichever way rotation.y was set. Moved to the near/hall-facing side (positive z here,
+  // confirmed clear of that inset via raycasting) and rotation.y re-derived empirically by
+  // rendering from real hall-side positions until it read correctly there (0, not π, at
+  // this position) on both doors.
   const SIGN_W = 0.86, SIGN_H = 0.37;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, -(DOOR_THICKNESS / 2 + 0.005));
+  label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, DOOR_THICKNESS / 2 + 0.2);
   label.rotation.y = 0;
   hinge.add(label);
 
@@ -177,16 +178,12 @@ function buildDoor() {
   // sign projecting out from the frame rather than flush with the door, exactly so it stays
   // readable from along the hall (perpendicular to the door's face), not only from directly
   // in front of it. Shares the same material/texture; only its placement differs.
-  // Reported as unreadable from the hall side. That turned out not to be a rotation problem
-  // at all (a rotation flip was tried first and made no real difference) — a raycast from
-  // each of this plane's two normal directions back toward its own center found a solid
-  // blocker just 0.124 units out on one side and nothing on the other: at the previous
-  // clearance (+0.01 past the frame's own edge) the frame box itself was in the sign's own
-  // line of sight from the hall side, regardless of which way its texture faced. Pushed out
-  // to a real clearance (+0.2) so neither direction's view clips the frame.
+  // Unaffected by the front sign's occlusion bug above (different mount point, already
+  // clear of the door's own geometry at +0.2 clearance) — confirmed still reading
+  // correctly from real hall-side positions on both doors.
   const flagLabel = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
   flagLabel.position.set(DOOR_WIDTH + FRAME_MARGIN + 0.2, DOOR_HEIGHT * 0.84, 0);
-  flagLabel.rotation.y = Math.PI / 2;
+  flagLabel.rotation.y = -Math.PI / 2;
   hinge.add(flagLabel);
 
   group.userData.hinge = hinge;
