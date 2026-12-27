@@ -126,9 +126,8 @@ function buildDoor() {
     hinge.add(mould);
   });
 
-  // Handle and the "ESC" label both sit on the face that ends up pointing back toward the
-  // hall's center after createDoors() orients the whole group with lookAt() — lookAt turns
-  // local -Z toward the target, so the visitor-facing side here is the negative-Z face.
+  // Handle sits on the face that ends up pointing back toward the hall's center after
+  // createDoors() orients the whole group with lookAt().
   const handleMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3f, roughness: 0.3, metalness: 0.85 });
   const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.16, 4, 8), handleMat);
   handle.rotation.z = Math.PI / 2;
@@ -160,10 +159,18 @@ function buildDoor() {
     transparent: true,
     side: THREE.DoubleSide,
   });
+  // rotation.y: verified by extracting this plane's true world-space normal (its raw local
+  // (0,0,1), carried through its actual world matrix) and comparing distance-from-origin on
+  // each side — the original value (Math.PI) pointed the correctly-reading face outward,
+  // past the door into the void beyond it, where no visitor ever stands; only the far side
+  // (mirror-reversed text, standard for a DoubleSide plane viewed from behind) faced the
+  // hall. 0 here points the correctly-reading face back into the hall instead, where a
+  // visitor approaching the door actually is. DoubleSide itself is still worth keeping — it
+  // means the far/outside approach at least shows *something* bright rather than nothing.
   const SIGN_W = 0.74, SIGN_H = 0.32;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
   label.position.set(DOOR_WIDTH / 2, DOOR_HEIGHT * 0.84, -(DOOR_THICKNESS / 2 + 0.005));
-  label.rotation.y = Math.PI;
+  label.rotation.y = 0;
   hinge.add(label);
 
   // A second, identical sign mounted at 90° off the door's own edge — a real "flag" exit

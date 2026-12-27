@@ -3,11 +3,32 @@ import { applySoftBoundary } from './boundary.js';
 
 const EYE_HEIGHT = 1.6;
 const MAX_SPEED = 3.2;
-const ACCEL_RATE = 8;
+// Higher than ImmersiveControls' shared keyboard ACCEL_RATE (8) — a joystick is already a
+// continuous, analog input (see JOYSTICK_DEAD_ZONE/CURVE below), so it doesn't need the same
+// heavy smoothing keyboard on/off presses do; stacking both made movement feel laggy/mushy,
+// slow to start and slow to stop, on top of the joystick's own curve already smoothing it.
+const ACCEL_RATE = 14;
 const LOOK_SENSITIVITY = 0.0032;
+// Raw per-touchmove deltas applied directly, with no smoothing at all, is what used to drive
+// yaw/pitch here — on real devices touch events don't arrive at a steady rate, so look spun
+// in visible little jumps rather than a continuous sweep. yaw/pitch are now a damped
+// approach toward a target the raw deltas accumulate into (same exponential-lerp shape
+// PreviewControls/ImmersiveControls already use elsewhere), so a shaky real touchscreen's
+// irregular event timing gets smoothed out before it ever reaches the camera.
+const LOOK_DAMPING = 18;
 const PITCH_LIMIT = THREE.MathUtils.degToRad(80);
 const INTERACT_DISTANCE = 3.5;
 const JOYSTICK_RADIUS = 48;
+// Below this fraction of the joystick's own radius, output is zero — without it, the tiny
+// unavoidable finger tremor of just resting a thumb near center read as a constant faint
+// creep instead of the visitor actually standing still.
+const JOYSTICK_DEAD_ZONE = 0.12;
+// Output magnitude raised to this power (after the dead zone above) — 1.0 would be linear,
+// i.e. the first few millimeters of thumb travel already commands a large fraction of full
+// speed, leaving almost no room to walk slowly/precisely. This keeps the low end gentle while
+// still reaching exactly full speed at full deflection, the same way analog stick curves work
+// in most real controllers/games.
+const JOYSTICK_CURVE = 1.7;
 const TAP_MAX_DURATION = 300;
 const TAP_MAX_MOVE = 14;
 
@@ -37,8 +58,12 @@ export class MobileControls {
     this.lookTouchId = null;
     this.moveVector = { x: 0, y: 0 };
     this.speed = { right: 0, forward: 0 };
+    // yaw/pitch are what actually gets applied to the camera each frame, damped toward
+    // targetYaw/targetPitch — the raw accumulation of touch deltas (see LOOK_DAMPING above).
     this.yaw = 0;
     this.pitch = 0;
+    this.targetYaw = 0;
+    this.targetPitch = 0;
     this.lookStart = { x: 0, y: 0, time: 0, moved: 0 };
 
     this.raycaster = new THREE.Raycaster();
@@ -75,8 +100,8 @@ export class MobileControls {
   setLecterns(lecterns) { this.lecterns = lecterns; }
   syncLookFromCamera() {
     const euler = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
-    this.yaw = euler.y;
-    this.pitch = euler.x;
+    this.yaw = this.targetYaw = euler.y;
+    this.pitch = this.targetPitch = euler.x;
   }
 
   _resetMove() {
@@ -127,10 +152,19 @@ export class MobileControls {
     const dy = touch.clientY - this.joystickOrigin.y;
     const dist = Math.min(JOYSTICK_RADIUS, Math.hypot(dx, dy));
     const angle = Math.atan2(dy, dx);
+    // The visual thumb stays a direct, linear 1:1 readout of the actual touch position —
+    // it always has to look like it's exactly under the finger. Only the MOVEMENT VECTOR
+    // derived from the same distance gets the dead zone + response curve below; recomputing
+    // it from distance+angle (not scaling cx/cy directly) keeps the curve radially symmetric
+    // instead of warping a circular joystick into a diamond-shaped one.
     const cx = Math.cos(angle) * dist;
     const cy = Math.sin(angle) * dist;
     this.joystickThumb.style.transform = `translate(${cx}px, ${cy}px)`;
-    this.moveVector = { x: cx / JOYSTICK_RADIUS, y: -cy / JOYSTICK_RADIUS };
+
+    const rawMag = dist / JOYSTICK_RADIUS;
+    const pastDeadZone = rawMag < JOYSTICK_DEAD_ZONE ? 0 : (rawMag - JOYSTICK_DEAD_ZONE) / (1 - JOYSTICK_DEAD_ZONE);
+    const curvedMag = pastDeadZone ** JOYSTICK_CURVE;
+    this.moveVector = { x: Math.cos(angle) * curvedMag, y: -Math.sin(angle) * curvedMag };
   }
 
   _onMoveEnd(e) {
@@ -156,8 +190,12 @@ export class MobileControls {
     const dy = touch.clientY - this._lastLook.y;
     this._lastLook = { x: touch.clientX, y: touch.clientY };
     this.lookStart.moved += Math.hypot(dx, dy);
-    this.yaw -= dx * LOOK_SENSITIVITY;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * LOOK_SENSITIVITY, -PITCH_LIMIT, PITCH_LIMIT);
+    // Accumulates into the TARGET only — update(dt) damps the camera's actual yaw/pitch
+    // toward this every frame (LOOK_DAMPING), rather than snapping straight to it here. Real
+    // touchmove events don't arrive at a steady rate, so applying them directly used to
+    // read as little jumps rather than a smooth sweep.
+    this.targetYaw -= dx * LOOK_SENSITIVITY;
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch - dy * LOOK_SENSITIVITY, -PITCH_LIMIT, PITCH_LIMIT);
   }
 
   _onLookEnd(e) {
@@ -190,6 +228,9 @@ export class MobileControls {
 
   update(dt) {
     if (!this.enabled) return;
+    const lookLerp = 1 - Math.exp(-LOOK_DAMPING * dt);
+    this.yaw += (this.targetYaw - this.yaw) * lookLerp;
+    this.pitch += (this.targetPitch - this.pitch) * lookLerp;
     this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
 
     const speed = MAX_SPEED;
