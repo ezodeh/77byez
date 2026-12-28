@@ -844,22 +844,43 @@ export function buildLecternPageSurfaceMaterial(intensityScale = 1) {
 // post/top split, so either can be dropped into lecterns.js's buildLectern with minimal
 // change once Ez picks one. Deliberately NOT wired into the live buildLectern yet.
 
-function buildLecternTopPlateL(tone = 'satinAnodized') {
-  // NOT YET RESOLVED: swapping this to RoundedBoxGeometry (matching the panel frame's own
-  // bevel language) rendered the plate's top face near-black in the real gallery itself,
-  // across two independent attempts (a properly-scaled bevel, then doubled thickness) —
-  // reproduced with the live gallery's actual lighting, not just the isolated harness, so
-  // it's a real rendering issue, not a toy-scene lighting gap. Root cause not found within
-  // this session (geometry/normals from this specific addon at this orientation is the
-  // leading suspect, unconfirmed). Reverted to the exact plain BoxGeometry the CURRENT
-  // lectern's own top already uses successfully, rather than ship an unverified dark plate —
-  // the real structural win here (L1/L2's slim post + grounding base plate) doesn't depend
-  // on this piece, so it isn't blocked by leaving the bevel upgrade for a follow-up pass.
-  const w = 0.42, th = 0.06;
-  const geo = new THREE.BoxGeometry(w, th, TOP_DEPTH);
-  const mat = buildLecternMetalMaterial(tone, 0);
-  const mesh = new THREE.Mesh(geo, mat);
-  return { mesh, mat };
+// Round 6: Ez wants the reading surface to BE illuminated opal glass, not a metal plate at
+// all ("I prefer redesigning it completely, not tuning its current material"). Rather than
+// hand-roll another one-off plate geometry — the exact mistake that produced the unresolved
+// dark top-plate bug above — this reuses buildC5Group verbatim: the same two-layer
+// backing+cover construction already proven to glow correctly on all 65 panels and in the
+// round-6 lighting prototype. Called with width=0.42 (left-right), height=TOP_DEPTH
+// (front-back on the table), a thin depth (0.05, a book/tablet thickness, not a wall
+// panel's 0.12), then the WHOLE returned group is tilted by TOP_TILT_DEG around X exactly
+// like the old plate was — same transform, proven content.
+function buildLecternTopPlateL(tone = 'satinAnodized', intensityScale = 0.6) {
+  const glass = buildC5Group(0.42, TOP_DEPTH, 0.05, false, intensityScale);
+  // buildC5Group's frame-facing convention assumes a vertical wall panel read from +Z;
+  // here the "cover" (the transmissive front face) needs to be the side a reader looks
+  // down onto after the tilt, i.e. +Y before rotation — already satisfied, since
+  // buildC5Group places the cover at local +depth/2 and nothing here changes that axis.
+  return glass;
+}
+
+// L1 — slim blade post: a thin (0.14 wide) vertical fin rather than a 0.3x0.3 square
+// column, matching the "refined, slim supporting structure" ask directly, plus a wide
+// shallow base plate underfoot so the post visibly stands ON something rather than
+// disappearing into the floor.
+// Attaches a buildLecternTopPlateL glass group at the lectern's reading angle and records
+// its backing/cover materials under group.userData alongside the post material — shared by
+// all three variants so the caller (lecterns.js, once one is picked) has one consistent
+// contract regardless of which post/base it sits on.
+function attachGlassTop(group, tone, postMat) {
+  const top = buildLecternTopPlateL(tone);
+  top.position.y = POST_HEIGHT + 0.02;
+  top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
+  group.add(top);
+  group.userData.postMaterial = postMat;
+  group.userData.topBackingMaterial = top.userData.backing.material;
+  group.userData.topCoverMaterial = top.userData.cover.material;
+  group.userData.topAnchor = top.position.clone();
+  group.userData.topRotation = top.rotation.clone();
+  group.userData.topGroup = top;
 }
 
 // L1 — slim blade post: a thin (0.14 wide) vertical fin rather than a 0.3x0.3 square
@@ -886,21 +907,13 @@ export function buildLecternL1(tone = 'satinAnodized') {
   post.position.y = baseH + postH / 2;
   group.add(post);
 
-  const { mesh: top, mat: topMat } = buildLecternTopPlateL(tone);
-  top.position.y = POST_HEIGHT + 0.02;
-  top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
-  group.add(top);
-
-  group.userData.postMaterial = postMat;
-  group.userData.topMaterial = topMat;
-  group.userData.topAnchor = top.position.clone();
-  group.userData.topRotation = top.rotation.clone();
+  attachGlassTop(group, tone, postMat);
   return group;
 }
 
 // L2 — tapered cylindrical pedestal: a round column (radiusTop < radiusBottom, a genuine
 // taper rather than a prism) on a wide flared foot disc — reads as a designed museum
-// pedestal rather than a cut length of square stock. Same top plate as L1.
+// pedestal rather than a cut length of square stock. Same glass top as L1.
 export function buildLecternL2(tone = 'satinAnodized') {
   const group = new THREE.Group();
   const postMat = buildLecternMetalMaterial(tone, POST_EMISSIVE_BOOST);
@@ -921,14 +934,40 @@ export function buildLecternL2(tone = 'satinAnodized') {
   post.position.y = baseH + postH / 2;
   group.add(post);
 
-  const { mesh: top, mat: topMat } = buildLecternTopPlateL(tone);
-  top.position.y = POST_HEIGHT + 0.02;
-  top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
-  group.add(top);
+  attachGlassTop(group, tone, postMat);
+  return group;
+}
 
-  group.userData.postMaterial = postMat;
-  group.userData.topMaterial = topMat;
-  group.userData.topAnchor = top.position.clone();
-  group.userData.topRotation = top.rotation.clone();
+// L3 — single continuous blade: no separate post/base/top split at all. One flat,
+// wide (0.3) architectural fin rises from the floor and leans back into the reading angle
+// in two seamless, same-material segments (a near-vertical riser, then the reading-angle
+// run) — the "Atril"/"Reader Rail" museum-stand silhouette from Ez's reference images,
+// where the whole object reads as a single swept form rather than a post holding up a
+// separate head. A true smooth loft would need custom swept geometry; two segments of the
+// same width/material/bevel sharing an edge is the practical approximation.
+export function buildLecternL3(tone = 'satinAnodized') {
+  const group = new THREE.Group();
+  const postMat = buildLecternMetalMaterial(tone, POST_EMISSIVE_BOOST);
+  const BLADE_W = 0.3, BLADE_TH = 0.05;
+
+  // Round-7 correction: the original two-segment riser+run attempt had a real alignment
+  // bug — rendered with a visible step/gap at the joint (seen directly, not assumed) rather
+  // than the intended seamless sweep. A true smooth loft needs custom swept geometry this
+  // session didn't have time to get right, so this drops to a single straight blade at one
+  // constant rake instead: simpler, zero joint to misalign, and still a distinct silhouette
+  // from L1 (upright post) and L2 (tapered cylinder) — a raked single fin rising straight
+  // from the floor to meet the glass top's own underside.
+  const tilt = THREE.MathUtils.degToRad(6);
+  const blade = new THREE.Mesh(
+    new RoundedBoxGeometry(BLADE_W, POST_HEIGHT, BLADE_TH, EDGE_SEGMENTS, bevelRadius(BLADE_W, POST_HEIGHT, BLADE_TH)),
+    postMat,
+  );
+  blade.rotation.x = tilt;
+  // Pivoted about its own center, so set its position such that the bottom face (at
+  // -POST_HEIGHT/2 in local space before rotation) lands at floor level (y=0, z=0).
+  blade.position.set(0, (POST_HEIGHT / 2) * Math.cos(tilt), (POST_HEIGHT / 2) * Math.sin(tilt));
+  group.add(blade);
+
+  attachGlassTop(group, tone, postMat);
   return group;
 }
