@@ -18,6 +18,14 @@ const RESET_DISTANCE = TRIGGER_DISTANCE * 1.6;
 // at the gap (see the light-leak strip in buildDoor() below) while they decide yes/no.
 const OPEN_ANGLE = Math.PI * 0.07;
 const OPEN_DURATION = 0.5; // seconds for the swing itself
+// Real-device desktop feedback: the sign sat too close to the first-person eye height
+// (EYE_HEIGHT = 1.6, controls.js) and read as intersecting the normal straight-ahead
+// walking sightline instead of clearly overhead. At the old 0.84 the sign's own bottom
+// edge (DOOR_HEIGHT*0.84 - SIGN_H/2 ≈ 1.75) cleared eye height by only ~0.15m; raised to
+// 0.95 that clearance is ~0.4m (bottom ≈ 2.0, top ≈ 2.37), while still staying under the
+// frame's own top edge ((DOOR_HEIGHT + FRAME_MARGIN*2) ≈ 2.54) so it reads as mounted on
+// the door's architecture, not floating free above it.
+const SIGN_HEIGHT_FRAC = 0.95;
 const EXIT_DELAY = 0.45; // seconds the visitor actually sees the door open before exiting
 
 function roundedRectPath(ctx, x, y, w, h, r) {
@@ -181,7 +189,7 @@ function buildDoor() {
   // offset is a plain translation).
   const SIGN_W = 0.86, SIGN_H = 0.37;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  label.position.set(0, DOOR_HEIGHT * 0.84, DOOR_THICKNESS / 2 + 0.2);
+  label.position.set(0, DOOR_HEIGHT * SIGN_HEIGHT_FRAC, DOOR_THICKNESS / 2 + 0.2);
   label.rotation.y = 0;
   group.add(label);
 
@@ -190,7 +198,7 @@ function buildDoor() {
   // readable from along the hall (perpendicular to the door's face), not only from directly
   // in front of it. Shares the same material/texture; only its placement differs.
   const flagLabel = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), labelMat);
-  flagLabel.position.set(DOOR_WIDTH / 2 + FRAME_MARGIN + 0.2, DOOR_HEIGHT * 0.84, 0);
+  flagLabel.position.set(DOOR_WIDTH / 2 + FRAME_MARGIN + 0.2, DOOR_HEIGHT * SIGN_HEIGHT_FRAC, 0);
   flagLabel.rotation.y = -Math.PI / 2;
   group.add(flagLabel);
 

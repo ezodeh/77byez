@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { TOP_DEPTH } from '../data/canvasText.js';
+
+// Mirrors lecterns.js's own (unexported) POST_HEIGHT/TOP_TILT_DEG/POST_EMISSIVE_BOOST —
+// duplicated rather than imported to avoid a circular import (lecterns.js already imports
+// FROM this file).
+const POST_HEIGHT = 0.75;
+const TOP_TILT_DEG = 30;
+const POST_EMISSIVE_BOOST = 1.1;
 
 // Two experimental alternatives to the current panel glass material (panels.js's
 // buildCurrentPanelBodyMaterial), built per external review after three rounds of tuning
@@ -373,6 +381,20 @@ export function buildPanelHaze(width, height) {
 // C5.2: +50% had strong white patches and washed-out title contrast — narrowed the target
 // band to +35/+40% ("smooth diffusion over maximum brightness"), and raised roughness
 // slightly (0.52→0.58) so the same light spreads more evenly rather than peaking sharply.
+// Ez's real-device (S24 + desktop) round flagged panels going "almost switched off from a
+// distance" and brightening on approach — he explicitly ruled out compensating with more
+// brightness and asked for the actual cause. Found it: scene.js sets a near-black
+// THREE.FogExp2(0x050506, 0.032) on the whole scene, and `material.fog` defaults to true
+// for every material that doesn't say otherwise. Fog mixes a material's FINAL fragment
+// colour toward the fog colour by distance — it doesn't distinguish "reflected light" from
+// "this surface's own emissive glow", so by ~25-30 units out (ordinary gallery walking
+// distance) most of this backing's own light was being blended away to near-black despite
+// emissiveIntensity being exactly what close-range testing had already tuned it to. The
+// panel's own buildPanelFloorSpill decals were ALREADY given `fog: false` (see below) for
+// precisely this reason — the backing/cover never got the same treatment, which is also
+// why the floor glow stayed visible while the panel above it visually "turned off": a
+// genuinely self-luminous surface shouldn't dim with atmospheric distance the way a merely
+// reflective one does.
 export function buildC5BackingMaterial(hasArt, scale = 1) {
   return new THREE.MeshPhysicalMaterial({
     color: 0xf7f6f3,
@@ -388,6 +410,21 @@ export function buildC5BackingMaterial(hasArt, scale = 1) {
     // Lower than C4's backing-equivalent values: the cover in front adds some of its own
     // transmitted brightness on top, so the backing alone doesn't need to carry it all.
     emissiveIntensity: (hasArt ? 0.8 : 0.58) * scale,
+    fog: false,
+    // Ez's round-5 complaint: the panel reads as "externally illuminated white plastic",
+    // not a genuinely self-luminous surface. This material never set its own
+    // envMapIntensity, so it sat at MeshPhysicalMaterial's default of 1.0 — THREE TIMES the
+    // cover glass's own deliberately-dialled-down 0.35 (see buildC5CoverMaterial below).
+    // panelStudioEnv.js's overhead softbox is baked in at intensity 2.4 (brighter than
+    // white), so a near-white (0xf7f6f3), roughness-0.58 dielectric picking that up at full
+    // strength gets a visible soft highlight/sheen competing directly with — and, by every
+    // real-device account, visually beating — its own modest emissive term. The backing is
+    // the surface whose whole job is to read as "glowing from within"; it should carry far
+    // LESS external reflectivity than the glass pane in front of it, not more. Dropping
+    // this to a small fraction of the cover's own value lets the emissive term dominate the
+    // read without raising emissiveIntensity at all (Ez: "do not simply increase global
+    // bloom, exposure or emissiveIntensity").
+    envMapIntensity: 0.08,
   });
 }
 
@@ -402,6 +439,9 @@ export function buildC5CoverMaterial() {
     envMapIntensity: 0.35,
     transparent: false,
     opacity: 1,
+    // The cover transmits the backing's light straight through to the camera — if IT fogs
+    // while the backing doesn't, the backing's own glow would dim again on its way out.
+    fog: false,
   });
 }
 
@@ -715,6 +755,11 @@ export function buildLecternMetalMaterial(tone = 'satinAnodized', emissiveBoost 
     roughness: t.roughness,
     emissive: emissiveBoost > 0 ? t.color : 0x000000,
     emissiveIntensity: emissiveBoost,
+    // Only the post gets emissiveBoost > 0 (the "near a lit object" cue) — same fog
+    // reasoning as buildC5BackingMaterial above, but kept conditional: the top (boost 0)
+    // is a passive reflective surface with no light of its own to protect, so letting it
+    // fade with distance like the rest of the non-luminous architecture is correct.
+    fog: emissiveBoost <= 0,
   });
   mat.envMapIntensity = t.envMapIntensity;
   return mat;
@@ -783,4 +828,107 @@ export function buildLecternPageGroup(width, depthZ, thickness, hasArt, intensit
 // risks washing out the actual photo content sitting on top.
 export function buildLecternPageSurfaceMaterial(intensityScale = 1) {
   return buildC5BackingMaterial(false, intensityScale);
+}
+
+// --- Lectern structural redesign: two alternatives to the plain 0.3x0.3 BoxGeometry post --
+// Ez's round-5 verdict on the real device: "looks like a plain gray box with a reflective
+// metallic screen" — a materials-only fix can't answer that; the actual geometry reads as
+// a crude prism regardless of what surface is applied to it. Two real structural
+// alternatives, both sharing the top reading-plate treatment (now beveled, matching the
+// panel frame's own RoundedBoxGeometry language, instead of the old sharp-edged BoxGeometry
+// slab) and a genuine floor-contact base plate (the old post simply plunged straight into
+// the floor with no foot at all — "natural contact with the floor" needs an actual visible
+// transition, not just the separate buildLecternFloorTie decal). Both are geometry-only
+// builders: they return a Group with .userData.postMaterial pointing at the one material
+// to swap for POST_EMISSIVE_BOOST/0, exactly mirroring the current buildLectern's own
+// post/top split, so either can be dropped into lecterns.js's buildLectern with minimal
+// change once Ez picks one. Deliberately NOT wired into the live buildLectern yet.
+
+function buildLecternTopPlateL(tone = 'satinAnodized') {
+  // NOT YET RESOLVED: swapping this to RoundedBoxGeometry (matching the panel frame's own
+  // bevel language) rendered the plate's top face near-black in the real gallery itself,
+  // across two independent attempts (a properly-scaled bevel, then doubled thickness) —
+  // reproduced with the live gallery's actual lighting, not just the isolated harness, so
+  // it's a real rendering issue, not a toy-scene lighting gap. Root cause not found within
+  // this session (geometry/normals from this specific addon at this orientation is the
+  // leading suspect, unconfirmed). Reverted to the exact plain BoxGeometry the CURRENT
+  // lectern's own top already uses successfully, rather than ship an unverified dark plate —
+  // the real structural win here (L1/L2's slim post + grounding base plate) doesn't depend
+  // on this piece, so it isn't blocked by leaving the bevel upgrade for a follow-up pass.
+  const w = 0.42, th = 0.06;
+  const geo = new THREE.BoxGeometry(w, th, TOP_DEPTH);
+  const mat = buildLecternMetalMaterial(tone, 0);
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, mat };
+}
+
+// L1 — slim blade post: a thin (0.14 wide) vertical fin rather than a 0.3x0.3 square
+// column, matching the "refined, slim supporting structure" ask directly, plus a wide
+// shallow base plate underfoot so the post visibly stands ON something rather than
+// disappearing into the floor.
+export function buildLecternL1(tone = 'satinAnodized') {
+  const group = new THREE.Group();
+  const postMat = buildLecternMetalMaterial(tone, POST_EMISSIVE_BOOST);
+
+  const baseH = 0.045;
+  const base = new THREE.Mesh(
+    new RoundedBoxGeometry(0.46, baseH, 0.46, EDGE_SEGMENTS, bevelRadius(0.46, baseH, 0.46)),
+    postMat,
+  );
+  base.position.y = baseH / 2;
+  group.add(base);
+
+  const postH = POST_HEIGHT - baseH;
+  const post = new THREE.Mesh(
+    new RoundedBoxGeometry(0.14, postH, 0.24, EDGE_SEGMENTS, 0.02),
+    postMat,
+  );
+  post.position.y = baseH + postH / 2;
+  group.add(post);
+
+  const { mesh: top, mat: topMat } = buildLecternTopPlateL(tone);
+  top.position.y = POST_HEIGHT + 0.02;
+  top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
+  group.add(top);
+
+  group.userData.postMaterial = postMat;
+  group.userData.topMaterial = topMat;
+  group.userData.topAnchor = top.position.clone();
+  group.userData.topRotation = top.rotation.clone();
+  return group;
+}
+
+// L2 — tapered cylindrical pedestal: a round column (radiusTop < radiusBottom, a genuine
+// taper rather than a prism) on a wide flared foot disc — reads as a designed museum
+// pedestal rather than a cut length of square stock. Same top plate as L1.
+export function buildLecternL2(tone = 'satinAnodized') {
+  const group = new THREE.Group();
+  const postMat = buildLecternMetalMaterial(tone, POST_EMISSIVE_BOOST);
+
+  const baseH = 0.04;
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.24, baseH, 28),
+    postMat,
+  );
+  base.position.y = baseH / 2;
+  group.add(base);
+
+  const postH = POST_HEIGHT - baseH;
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.13, postH, 28),
+    postMat,
+  );
+  post.position.y = baseH + postH / 2;
+  group.add(post);
+
+  const { mesh: top, mat: topMat } = buildLecternTopPlateL(tone);
+  top.position.y = POST_HEIGHT + 0.02;
+  top.rotation.x = THREE.MathUtils.degToRad(TOP_TILT_DEG);
+  group.add(top);
+
+  group.userData.postMaterial = postMat;
+  group.userData.topMaterial = topMat;
+  group.userData.topAnchor = top.position.clone();
+  group.userData.topRotation = top.rotation.clone();
+  return group;
 }
