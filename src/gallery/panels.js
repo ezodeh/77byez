@@ -65,7 +65,10 @@ function buildVideoPlane(src, w, h) {
   // depthWrite stays default (true) for the same reason as buildImagePlane: an opaque
   // plane that doesn't write depth leaves nothing for the glass body's later transparent
   // pass to test against, so it paints over the video instead of being occluded by it.
-  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  // fog: false — see buildC5BackingMaterial in panelMaterialExperiments.js: this plane is
+  // part of the panel's own self-illuminated content and must not fade to the scene's
+  // near-black fog colour at ordinary gallery walking distance.
+  const mat = new THREE.MeshBasicMaterial({ map: tex, fog: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   mesh.userData.videoEl = video;
   return mesh;
@@ -113,7 +116,7 @@ function buildTextItemTexture(text, pxW, pxH, item = {}) {
 
 function buildTextItemPlane(item, w, h) {
   const pxW = 512, pxH = Math.max(64, Math.round(pxW * (h / w)));
-  const mat = new THREE.MeshBasicMaterial({ map: buildTextItemTexture(item.text, pxW, pxH, item), transparent: true, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: buildTextItemTexture(item.text, pxW, pxH, item), transparent: true, depthWrite: false, fog: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 
@@ -148,7 +151,7 @@ function buildThumbBadgePlane(thumbUrl, w, h) {
   group.add(buildImagePlane(thumbUrl, w, h));
 
   const iconSize = Math.min(w, h) * 0.34;
-  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false });
+  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false, fog: false });
   const icon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
   icon.position.z = 0.002;
   group.add(icon);
@@ -186,11 +189,11 @@ function embedTileTexture(hostLabel) {
 function buildEmbedPlane(item, w, h) {
   const group = new THREE.Group();
   // Opaque tile — depthWrite stays default (true), same reasoning as buildImagePlane.
-  const mat = new THREE.MeshBasicMaterial({ map: embedTileTexture(embedHostLabel(item.src)) });
+  const mat = new THREE.MeshBasicMaterial({ map: embedTileTexture(embedHostLabel(item.src)), fog: false });
   group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat));
 
   const iconSize = Math.min(w, h) * 0.34;
-  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false });
+  const iconMat = new THREE.MeshBasicMaterial({ map: playIconTexture(), transparent: true, depthWrite: false, fog: false });
   const icon = new THREE.Mesh(new THREE.PlaneGeometry(iconSize, iconSize), iconMat);
   icon.position.z = 0.002;
   group.add(icon);
@@ -400,7 +403,7 @@ export function buildContentBacking(w, h) {
 // drift from what buildPanel() itself actually produces.
 export function buildTitlePlane(panel, w, h, fontScale = 1) {
   const tex = buildTitleTexture(pick(panel.title), 1024, Math.max(160, Math.round(1024 * (h / w))), fontScale);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 

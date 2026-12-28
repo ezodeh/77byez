@@ -33,7 +33,11 @@ export function buildImagePlane(src, w, h) {
   // it doesn't write depth, that later pass has no record it's there and paints right
   // over it, which is what actually caused photos to read as faint/"printed on the glass"
   // regardless of how dim or non-transmissive the glass itself was tuned to be.
-  const mat = new THREE.MeshBasicMaterial({ color: 0x1a1a1e });
+  // fog: false — this is the panel's own self-illuminated content (a backlit photo on a
+  // luminous diffuser), not a plain object sitting in the gallery's dark air; it must not
+  // fade to the scene's near-black fog colour at ordinary walking distance. See
+  // buildC5BackingMaterial in panelMaterialExperiments.js for the full diagnosis.
+  const mat = new THREE.MeshBasicMaterial({ color: 0x1a1a1e, fog: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   textureLoader.load(src, (tex) => {
     fitTextureCover(tex, w / h);

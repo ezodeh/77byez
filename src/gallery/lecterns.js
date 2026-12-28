@@ -152,7 +152,7 @@ function buildTextTop(text, style, panelEnv) {
   group.add(page);
 
   const pxW = 512, pxH = Math.round(pxW * (TOP_D / TOP_W));
-  const textMat = new THREE.MeshBasicMaterial({ map: buildTextTexture(text, pxW, pxH, style), transparent: true, depthWrite: false });
+  const textMat = new THREE.MeshBasicMaterial({ map: buildTextTexture(text, pxW, pxH, style), transparent: true, depthWrite: false, fog: false });
   const textPlane = new THREE.Mesh(new THREE.PlaneGeometry(TOP_W * 0.94, TOP_D * 0.94), textMat);
   textPlane.rotation.x = -Math.PI / 2;
   textPlane.position.set(0, 0.043, 0);
